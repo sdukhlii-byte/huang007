@@ -1,11 +1,11 @@
-/* Quiz de 25 pantallas. Las respuestas se guardan en `answers` y se envían a /api/lead. */
+/* Quiz de 27 pantallas. Las respuestas se guardan en `answers` y se envían a /api/lead. */
 (function () {
   var SCREENS = [
     { id: 'genero', type: 'start', grid: true, pills: ['⏱ Test de 2 minutos', '📖 Plan de 90 días, en orden'],
       title: 'Entiende toda la Biblia, en orden, con un plan hecho para ti',
       sub: 'Responde el test y recibe tu plan bíblico personalizado.', legal: true,
       opts: [['h', '', 'Hombre', '/static/img/genero-h.webp'], ['m', '', 'Mujer', '/static/img/genero-m.webp']] },
-    { id: 'bienvenida', type: 'info', round: '/static/img/tres-opciones.webp', title: 'Qué bueno que estés aquí',
+    { id: 'bienvenida', type: 'info', round: 'tres-opciones', title: 'Qué bueno que estés aquí',
       body: ['Este camino es tuyo, y lo vamos a recorrer contigo. Estés donde estés en tu fe, estás en el lugar correcto.'], cta: 'Continuar' },
     { id: 'edad', title: '¿Cuál es tu edad?', grid: true, ages: true,
       opts: [['18-34', '', '18–34'], ['35-44', '', '35–44'], ['45-54', '', '45–54'], ['55+', '', '55 o más']] },
@@ -26,7 +26,7 @@
       opts: [['si', '💪', 'Sí, con facilidad'], ['intentaria', '🤔', 'Lo intentaría'], ['poco', '😅', 'No mucho'], ['no', '🙈', 'No']] },
     { id: 'pregunta_dificil', sec: 'Tu vida de fe', title: '¿Alguna vez te hicieron una pregunta sobre la Biblia y no supiste qué responder?',
       opts: [['si', '😳', 'Sí, y fue incómodo'], ['alguna', '🙂', 'Una o dos veces'], ['preocupa', '😟', 'Todavía no, pero me preocupa'], ['no', '👍', 'No']] },
-    { id: 'apoyo1', type: 'info', title: ['Si te cuesta, no estás solo', 'Si te cuesta, no estás sola'],
+    { id: 'apoyo1', type: 'info', round: 'rutina-manana', title: ['Si te cuesta, no estás solo', 'Si te cuesta, no estás sola'],
       body: ['A la mayoría le pasa lo mismo cuando lee la Biblia por su cuenta.', 'No es falta de fe. Es que nadie le mostró el orden. Se aprende como se aprende un camino: paso a paso, con alguien que te muestre por dónde ir.'],
       cta: 'Continuar' },
     { id: 'barrera', sec: 'Desafíos', title: '¿Qué es lo que más te impide estudiar la Biblia?',
@@ -37,9 +37,9 @@
       opts: [['estres', '😮‍💨', 'Estrés y prisas'], ['culpa', '💭', 'Preocupaciones y culpa'], ['soledad', '🫂', 'Soledad'],
              ['pantallas', '📱', 'Demasiado tiempo en el celular'], ['cansancio', '🔋', 'Cansancio'], ['dudas', '❓', 'Dudas de fe'],
              ['nada', '🙂', 'Nada de esto', '', true]] },
-    { id: 'apoyo2', type: 'info', title: 'Una etapa difícil no significa que estés fracasando.',
+    { id: 'apoyo2', type: 'info', round: 'desbloquear-31-90', title: 'Una etapa difícil no significa que estés fracasando.',
       quote: ['«Los que esperan en el Señor tendrán nuevas fuerzas».', 'Isaías 40:31'],
-      body: ['Reconocer con honestidad lo que cuesta ya es un paso. Y es justo ahí donde la Palabra empieza a echar raíces.'],
+      body: ['Reconocer lo que cuesta ya es un paso. Y es ahí donde la Palabra echa raíces.'],
       cta: 'Continuar' },
     { id: 'objetivo', sec: 'Tus metas', title: '¿Para qué quieres conocer mejor la Biblia?',
       opts: [['acercarme', '🙏', 'Para acercarme más a Dios'], ['familia', '👨‍👩‍👧', 'Para enseñar a mi familia'],
@@ -62,6 +62,11 @@
       title: 'La Biblia no está escrita en orden cronológico.',
       body: ['Por eso es tan fácil perderse al leerla de principio a fin. Tu plan ordena la historia por ti.'],
       img: '/static/img/infografia-orden.webp', cta: 'Entendido' },
+    { id: 'formato', sec: 'Tu plan', title: '¿Cómo te gusta más pasar tiempo con la Palabra?',
+      opts: [['leer', '', 'Leyendo en silencio'], ['escuchar', '', 'Escuchando audios'], ['mezcla', '', 'Un poco de las dos'], ['nose', '', ['No estoy seguro', 'No estoy segura']]] },
+    { id: 'momento', sec: 'Tu plan', title: '¿En qué momento del día tienes un rato libre?',
+      sub: 'A esa hora te llegará cada día la lectura a tu correo.',
+      opts: [['manana', '', 'Por la mañana'], ['mediodia', '', 'Al mediodía'], ['noche', '', 'Por la noche'], ['traslado', '', 'En mis traslados']] },
     { id: 'minutos', sec: 'Tu plan', title: '¿Cuánto tiempo puedes dedicarle cada día?',
       opts: [['5', '⚡', '5 minutos'], ['10', '☕', '10 minutos'], ['15', '📖', '15 minutos'], ['20', '🕯️', '20 minutos o más']] },
     { id: 'loader', type: 'loader' },
@@ -75,6 +80,11 @@
   var AGE_MIX = { '18-34': 'edad-18-34', '35-44': 'edad-35-44', '45-54': 'edad-45-54', '55+': 'edad-55' };
   var AGE_G = { h: { '35-44': 'edad-35-44', '55+': 'edad-55' }, m: { '18-34': 'edad-18-34', '45-54': 'edad-45-54' } };
   var AGE_READY = window.AGE_READY || [];  // p. ej. ['h', 'm'] cuando estén las 8 fotos
+  // Foto con hombre o mujer según el primer paso, si existe esa versión.
+  function gImg(base) {
+    var g = answers.genero, ok = g && window.GIMG && (window.GIMG[g] || []).indexOf(base) >= 0;
+    return '/static/img/' + base + (ok ? '-' + g : '') + '.webp';
+  }
   function ageImg(v) {
     var g = answers.genero, ready = g && AGE_READY.indexOf(g) >= 0;
     return '/static/img/' + (ready ? 'edad-' + g + '-' + v.replace('+', '') : AGE_MIX[v]) + '.webp';
@@ -114,7 +124,7 @@
     el.className = 'screen on';
     if (s.type === 'info') {
       el.className += ' info' + (s.round ? ' welcome' : '');
-      el.innerHTML = (s.round ? '<img class="round-img" src="' + s.round + '" alt="" width="300" height="300">' : '') +
+      el.innerHTML = (s.round ? '<img class="round-img" src="' + gImg(s.round) + '" alt="" width="300" height="300">' : '') +
         (s.img ? '' : '<h1>' + G(s.title) + '</h1>') + (s.img ? '<img class="quiz-img" src="' + s.img + '" alt="" width="840" height="1522">' : '') +
         (s.quote ? '<div class="quote big-quote">' + s.quote[0] + '<br><span class="small muted">' + s.quote[1] + '</span></div>' : '') + s.body.map(function (p) { return '<p>' + p + '</p>'; }).join('') +
         '<button class="btn" id="next">' + s.cta + '</button>';
@@ -126,6 +136,7 @@
     if (s.type === 'profile') { root.appendChild(el); profile(el); return; }
     if (s.type === 'email') {
       el.appendChild(document.getElementById('tpl-email').content.cloneNode(true));
+      var ei = el.querySelector('.quiz-img'); if (ei) ei.src = gImg('email-plan');
       root.appendChild(el);
       bindEmail();
       return;
@@ -169,6 +180,7 @@
     el.querySelectorAll('.opt').forEach(function (b) {
       b.onclick = function () {
         answers[s.id] = b.getAttribute('data-v');
+        try { answers.tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
         if (s.id === 'genero' && !started) { started = true; px('ViewContent', { content_name: 'quiz' }); }
         b.classList.add('sel');
         setTimeout(next, 180);
@@ -187,7 +199,7 @@
 
   function loader(el) {
     var rows = ['Analizando tus respuestas', 'Ajustando el nivel de tu plan', 'Ordenando la historia para ti'];
-    el.innerHTML = '<img class="quiz-img loader-img" src="/static/img/loader-reading.webp" alt="" width="700" height="700">' +
+    el.innerHTML = '<img class="quiz-img loader-img" src="' + gImg('loader-reading') + '" alt="" width="700" height="700">' +
       '<h1>Estamos creando tu plan bíblico…</h1>' + rows.map(function (r, i) {
       return '<div class="loader-row"><div class="lbl"><span>' + r + '</span><span id="pct' + i + '">0%</span></div>' +
         '<div class="bar"><div id="bar' + i + '"></div></div></div>';
@@ -206,7 +218,7 @@
           asked = true; clearInterval(t);
           var c = document.getElementById('commit');
           c.className = 'sheet';
-          c.innerHTML = '<div class="sheet-in"><b>Para continuar, cuéntanos:</b><p>¿Estás listo/a para dedicar ' +
+          c.innerHTML = '<div class="sheet-in"><b>Para continuar, cuéntanos:</b><p>¿Estás ' + G(['listo', 'lista']) + ' para dedicar ' +
             (answers.minutos || 10) + ' minutos al día a la Palabra?</p><div class="opts">' +
             '<button class="opt" data-v="si">Sí, estoy ' + G(['listo', 'lista']) + '</button><button class="opt" data-v="no">Lo intentaré</button></div></div>';
           c.querySelectorAll('.opt').forEach(function (b) {
@@ -231,6 +243,21 @@
     barrera: { tiempo: 'La falta de tiempo', empezar: 'No saber por dónde empezar', dificil: 'Que es difícil de entender', constancia: 'Empezar y dejarlo' },
     objetivo: { acercarme: 'Acercarte más a Dios', familia: 'Enseñar a tu familia', liderar: 'Liderar tu grupo', responder: 'Responder preguntas sobre tu fe' }
   };
+
+  var MOMENTO = { manana: 'por la mañana', mediodia: 'al mediodía', noche: 'por la noche', traslado: 'por la mañana, para tus traslados' };
+  function path() {
+    var stops = [[1, 'La Creación'], [21, 'El éxodo'], [41, 'Los reyes'], [58, 'Los profetas'], [73, 'Jesús'], [90, 'Todo hecho nuevo']];
+    var end = new Date(Date.now() + 89 * 864e5);
+    var fecha = end.toLocaleDateString('es', { day: 'numeric', month: 'long' });
+    return '<div class="card"><div class="pf-row"><span>Tu camino</span><b>90 días</b></div><ol class="route">' +
+      stops.map(function (x, i) {
+        return '<li' + (i === 0 ? ' class="here"' : '') + '><i></i><span>Día ' + x[0] + '</span><b>' + x[1] + '</b>' +
+          (i === 0 ? '<em>Empiezas aquí</em>' : '') + '</li>';
+      }).join('') + '</ol>' +
+      '<p class="small" style="margin:8px 0 0">Si empiezas hoy, terminas la Biblia el <b>' + fecha + '</b>.' +
+      (answers.momento ? ' Tu lectura llegará cada día ' + MOMENTO[answers.momento] + '.' : '') + '</p></div>';
+  }
+
   function profile(el) {
     var cat = answers.tradicion === 'catolico';
     var checks = [
@@ -262,7 +289,7 @@
       '<div class="pf-row"><span>Tu meta</span><b>' + (LABELS.objetivo[answers.objetivo] || '—') + '</b></div>' +
       '<div class="pf-row"><span>Tiempo al día</span><b>' + (answers.minutos || 10) + ' minutos</b></div>' +
       (hard ? '<p class="small" style="margin:10px 0 0">Con tu plan, la próxima vez que te pregunten algo sobre la Biblia vas a saber dónde está y qué significa.</p>' : '') +
-      '</div><button class="btn" id="next">Recibir mi plan personalizado →</button>';
+      '</div>' + path() + '<button class="btn" id="next">Recibir mi plan personalizado →</button>';
     document.getElementById('next').onclick = next;
     px('QuizProfile', {}, null, true);
   }

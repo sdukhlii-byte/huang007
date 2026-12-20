@@ -282,3 +282,54 @@ body:not([data-step="0"]) .wrap.quiz footer.site { display: none; }
 .quiz .opt.card-img { padding: 0; min-height: 0; border-radius: 18px; }
 .quiz .opt.card-img > span:last-child { padding: 10px 12px; flex: none; }
 .quiz .opt.card-img span b { font-size: 1.2rem; }
+/* Pantallas de texto del quiz: centradas en la altura libre, sin hueco abajo */
+.quiz .screen.info.on { min-height: calc(100vh - 230px); min-height: calc(100dvh - 230px); display: flex; flex-direction: column; justify-content: center; }
+.quiz .screen.info .quote { text-align: center; border-left: 0; border-top: 3px solid var(--accent-2); }
+.quiz .round-img { width: min(62%, 240px); height: auto; flex: none; }
+.quiz .screen.info .quote + p, .quiz .screen.info .quote { margin-bottom: 10px; }
+.quiz .screen.info:has(.quote) .round-img { width: min(48%, 190px); }
+@media (max-height: 720px) {
+  .quiz .round-img, .quiz .screen.info:has(.quote) .round-img { width: min(38%, 140px); margin-bottom: 8px; }
+  .quiz .screen h1 { font-size: 1.6rem; }
+  .quiz .screen > p { font-size: 1.05rem; }
+  .quiz .big-quote { font-size: 1.1rem; margin: 6px 0 10px; }
+}
+/* Botón fijo del quiz: siempre opaco y con fondo debajo, para que no se vea el texto a través */
+.quiz .screen #next[disabled] { opacity: 1; background: #cdbca7; color: #fff; box-shadow: none; }
+.wrap.quiz:has(#next)::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 29; pointer-events: none;
+  height: calc(118px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(251,248,243,0), var(--bg) 38%); }
+
+/* ---------- Selector de planes ---------- */
+.tiers-h { font-weight: 700; margin: 6px 0 8px; }
+.tiers { display: grid; gap: 10px; margin: 0 0 16px; }
+.tier { display: flex; gap: 12px; align-items: center; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 12px; cursor: pointer; position: relative; }
+.tier input { position: absolute; opacity: 0; pointer-events: none; }
+.tier.sel { border-color: var(--accent); background: #fff7ee; box-shadow: 0 0 0 3px rgba(122,74,31,.12); }
+.tier img { width: 52px; height: auto; flex: none; }
+.tier-body { flex: 1; min-width: 0; }
+.tier-top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tier-top b { font-size: 1.05rem; }
+.tier-tag { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; background: var(--accent-2); color: #fff; border-radius: 999px; padding: 3px 8px; }
+.tier-tag.best { background: var(--good); }
+.tier-desc { display: block; font-size: .86rem; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+.tier-price { text-align: right; flex: none; }
+.tier-price b { display: block; font-size: 1.35rem; }
+.tier-price small { color: var(--muted); font-size: .75rem; }
+
+/* Camino de 90 días en el perfil */
+.route { list-style: none; margin: 10px 0 0; padding: 0 0 0 4px; position: relative; }
+.route::before { content: ""; position: absolute; left: 10px; top: 10px; bottom: 10px; width: 3px; background: linear-gradient(var(--accent-2), #e8dccb); border-radius: 3px; }
+.route li { position: relative; display: flex; align-items: baseline; gap: 10px; padding: 6px 0 6px 30px; }
+.route li i { position: absolute; left: 2px; top: 9px; width: 19px; height: 19px; border-radius: 50%; background: #fff; border: 3px solid #e0d3c0; }
+.route li.here i { background: var(--accent); border-color: #f1e2cc; box-shadow: 0 0 0 3px var(--accent-2); }
+.route li span { color: var(--muted); font-size: .85rem; width: 52px; flex: none; }
+.route li b { font-weight: 600; }
+.route li em { margin-left: auto; font-style: normal; font-size: .75rem; font-weight: 700; color: #fff; background: var(--accent); border-radius: 999px; padding: 2px 8px; }
+
+/* Para quién es */
+.pq { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 18px; }
+.pq-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px; position: relative; font-size: .95rem; line-height: 1.35; }
+.pq-card span { font-size: 1.4rem; display: block; margin-bottom: 4px; }
+.pq-card p { margin: 0; }
+.pq-card.me { border: 2px solid var(--accent); background: #fff7ee; }
+.pq-card em { position: absolute; top: -9px; right: 10px; font-style: normal; font-size: .72rem; font-weight: 700; background: var(--accent); color: #fff; border-radius: 999px; padding: 2px 8px; }
