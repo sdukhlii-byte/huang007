@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} · {{ cfg.BRAND }}{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+{% block body %}
+<a href="{{ url_for('mi_plan', token=lead.access_token) }}" class="small">← Mi plan</a>
+<h1>{{ product.name }}</h1>
+<div class="price">{% if cfg.SHOW_COMPARE_AT %}<span class="old">${{ '%.0f'|format(product.compare_at) }}</span>{% endif %}<span class="now">${{ '%.0f'|format(product.price) }}</span></div>
+<p class="small muted center">Pago único. Aparecerá en tu plan en cuanto se confirme el pago.</p>
+<div id="whop-checkout"></div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.whop.com/elements/amber/elements.js" data-whop-elements></script>
+<script>
+(function () {
+  var BACK = {{ (cfg.BASE_URL ~ url_for('mi_plan', token=lead.access_token))|tojson }};
+  var h = window.WhopElements().checkout.create({
+    plan: {{ plan_id|tojson }}, locale: 'es', returnUrl: BACK,
+    metadata: { lead_id: {{ lead.id|tojson }}, kind: 'upsell', items: {{ key|tojson }} },
+    onComplete: function (c) {
+      if (c && c.result === 'payment') {
+        px('UpsellPurchase', { value: {{ product.price }}, currency: 'USD', content_ids: [{{ key|tojson }}] }, c.paymentId, true);
+        setTimeout(function () { location.href = BACK; }, 2500);
+      }
+    }
+  });
+  h.create('checkout').mount('#whop-checkout');
+})();
+</script>
+{% endblock %}

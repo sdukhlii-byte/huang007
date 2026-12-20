@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Tu plan en audio · {{ cfg.BRAND }}{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+{% block body %}
+<a href="{{ url_for('mi_plan', token=lead.access_token) }}" class="small">← Mi plan</a>
+<h1>Tu plan en audio</h1>
+{% if not files %}
+<div class="card">Estamos preparando tus audios. Te avisaremos por correo cuando estén listos.</div>
+{% endif %}
+{% for d in days %}
+<div class="item">
+  <b>Día {{ d.d }}:</b> {{ d.titulo }}
+  {% if files.get(d.d) %}<audio controls preload="none" src="{{ files[d.d] }}" style="width:100%;margin-top:6px"></audio>{% endif %}
+</div>
+{% endfor %}
+{% endblock %}

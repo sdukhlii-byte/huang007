@@ -1,0 +1,32 @@
+{
+"nota": "Reemplazos del plan para la Biblia católica (73 libros). Las Biblias católicas en español suelen seguir la numeración hebrea de versículos en algunos libros (Génesis 32, 1 Samuel 24, Isaías 9, Jonás 2, Daniel 3 y 6) y añaden la numeración griega en los Salmos.",
+"days": {
+"1": {"extra": "Salmo 104 (103)"},
+"17": {"lectura": "Génesis 32:23-33", "clave": "Génesis 32:27"},
+"46": {"lectura": "1 Samuel 24:2-23", "clave": "1 Samuel 24:13"},
+"49": {"lectura": "Salmo 51 (50)", "extra": "Salmo 32 (31)", "clave": "Salmo 51 (50), 12"},
+"50": {"lectura": "Salmo 23 (22)", "extra": "Salmo 27 (26)", "clave": "Salmo 23 (22), 1"},
+"54": {"titulo": "Sabiduría para los tiempos difíciles", "lectura": "Eclesiástico (Sirácida) 2:1-11", "extra": "Eclesiastés 3:1-14", "clave": "Eclesiástico 2:6",
+  "contexto": "El Eclesiástico, también llamado Sirácida, es un libro de sabiduría escrito por Jesús Ben Sirá unos 180 años antes de Cristo. Forma parte de la Biblia católica.",
+  "explicacion": "Ben Sirá advierte que quien quiere servir al Señor debe prepararse para la prueba: 'como el oro se prueba en el fuego'. Pero no deja al lector con miedo: recuerda que nadie que confió en el Señor quedó defraudado, y que Dios es 'compasivo y misericordioso, perdona los pecados y salva en tiempo de angustia'. La sabiduría bíblica no promete una vida sin dificultades, sino a Dios dentro de ellas.",
+  "aplicacion": "Si hoy atraviesas una prueba, léela con los ojos de Ben Sirá: no es señal de que Dios te abandonó, sino un fuego que purifica. Confía en Él y sigue el camino recto.",
+  "pregunta": "¿Qué prueba estás viviendo que podría estar purificando tu fe?",
+  "oracion": "Señor, cuando llegue la prueba, no me dejes apartarme de ti. Confío en tu misericordia, que nunca defrauda. Amén."},
+"59": {"lectura": "Jonás 1:1–2:11", "clave": "Jonás 2:10"},
+"60": {"extra": "Isaías 8:23–9:6"},
+"63": {"titulo": "Tobías: Dios acompaña el camino", "lectura": "Tobías 12:6-15", "extra": "Tobías 1:1–3:6", "clave": "Tobías 12:8",
+  "contexto": "El libro de Tobías se sitúa entre los israelitas deportados a Nínive tras la caída del reino del norte (día 62). Tobit, un hombre justo, se queda ciego y empobrecido. Su hijo Tobías emprende un viaje acompañado por un misterioso compañero.",
+  "explicacion": "Al final del viaje, que trae sanación y una familia nueva, el compañero revela que es el ángel Rafael, enviado por Dios. Explica que Dios había visto las oraciones y las obras de misericordia de Tobit, como enterrar a los muertos aunque fuera peligroso: 'Buena es la oración con ayuno, y la limosna con justicia'. Dios acompaña de forma discreta el camino de los que le son fieles.",
+  "aplicacion": "Muchas veces Dios obra sin hacer ruido, por medio de personas y circunstancias. Haz hoy una obra de misericordia concreta y confía en que Dios ve lo que haces en lo secreto.",
+  "pregunta": "¿Quién ha sido un 'Rafael' para ti: alguien que Dios puso en tu camino?",
+  "oracion": "Señor, tú ves mis oraciones y lo que hago en lo secreto. Acompáñame en el camino como acompañaste a Tobías. Amén."},
+"67": {"lectura": "Daniel 3:13-23, 91-97", "extra": "Daniel 3:24-90 (oración y cántico de los tres jóvenes)"},
+"68": {"lectura": "Daniel 6:11-29", "extra": "Daniel 6:1-10", "clave": "Daniel 6:23"},
+"72": {"titulo": "Fieles hasta el final", "lectura": "1 Macabeos 2:15-28", "extra": "Malaquías 3:1-4, 19-24", "clave": "1 Macabeos 2:21",
+  "contexto": "Los libros de los Macabeos, parte de la Biblia católica, narran el período entre el Antiguo y el Nuevo Testamento. Hacia el año 167 a. C., el rey Antíoco IV quiere obligar a los judíos a abandonar la fe de sus padres.",
+  "explicacion": "Los enviados del rey llegan al pueblo de Modín y piden a Matatías, un sacerdote anciano, que ofrezca un sacrificio pagano a cambio de honores. Él responde: 'Líbrenos Dios de abandonar la ley y los preceptos'. Su fidelidad enciende una resistencia que mantiene viva la fe del pueblo. Así, el pueblo llega a los días de Jesús esperando la promesa de Malaquías: el mensajero que prepararía el camino del Señor.",
+  "aplicacion": "La fe se pone a prueba cuando ceder parece lo más cómodo o lo más rentable. ¿En qué situación te piden 'ofrecer un sacrificio' que va contra lo que crees?",
+  "pregunta": "¿Qué presión sientes hoy para dejar de lado tu fe?",
+  "oracion": "Señor, dame la fidelidad de Matatías. Que no cambie mi fe por comodidad ni por aprobación. Amén."}
+}
+}

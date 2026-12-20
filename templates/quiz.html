@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}¿Cuánto entiendes realmente la Biblia? · {{ cfg.BRAND }}{% endblock %}
+{% block body %}
+<div class="progress"><div id="prog"></div></div>
+<button class="back" id="back" style="visibility:hidden">← Atrás</button>
+<div id="screens"></div>
+
+<template id="tpl-email">
+  <h1>¿A dónde enviamos tu plan?</h1>
+  <p class="muted">Te enviamos tu resultado y tu plan personalizado. Sin spam.</p>
+  <input type="email" id="email" placeholder="tu@correo.com" autocomplete="email" inputmode="email">
+  <input type="tel" id="whatsapp" placeholder="WhatsApp (opcional) +1 555 123 4567" autocomplete="tel" inputmode="tel">
+  <label class="check"><input type="checkbox" id="wa_optin"> Quiero recibir mi lectura diaria también por WhatsApp.</label>
+  <div class="err" id="err"></div>
+  <button class="btn" id="send">Ver mi resultado →</button>
+  <p class="small muted center">Al continuar aceptas nuestros <a href="/terminos" target="_blank">Términos</a> y la
+    <a href="/privacidad" target="_blank">Política de privacidad</a>.</p>
+</template>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/quiz.js') }}"></script>
+{% endblock %}

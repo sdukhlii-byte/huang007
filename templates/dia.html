@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Día {{ n }}: {{ d.titulo }} · {{ cfg.BRAND }}{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+{% set t = lead.access_token %}
+{% block body %}
+<a href="{{ url_for('mi_plan', token=t) }}" class="small">← Mi plan</a>
+<div class="sec-label">Día {{ n }} de {{ total }} · {{ d.etapa }}</div>
+<h1>{{ d.titulo }}</h1>
+
+<div class="card">
+  <div class="sec-label" style="margin-top:0">Lee hoy en tu Biblia</div>
+  <p style="font-size:1.15rem"><b>{{ d.lectura }}</b></p>
+  {% if extended and d.extra %}<p class="muted">Lectura ampliada ({{ lead.minutes }} min): <b>{{ d.extra }}</b></p>{% endif %}
+</div>
+
+<div class="sec-label">Contexto</div>
+<p>{{ d.contexto }}</p>
+
+<div class="sec-label">Versículo clave · {{ d.clave }}</div>
+{% if d.clave_texto %}<div class="quote">{{ d.clave_texto }}</div>{% else %}<p class="muted small">Búscalo en tu Biblia y subráyalo.</p>{% endif %}
+
+<div class="sec-label">Qué significa</div>
+<p>{{ d.explicacion }}</p>
+
+<div class="sec-label">Para tu vida hoy</div>
+<p>{{ d.aplicacion }}</p>
+
+<div class="sec-label">Pregunta para pensar</div>
+<p><i>{{ d.pregunta }}</i></p>
+
+<div class="sec-label">Oración</div>
+<div class="quote">{{ d.oracion }}</div>
+
+<div class="nav">
+  {% if n > 1 %}<a class="btn secondary" href="{{ url_for('dia', token=t, n=n-1) }}">← Día {{ n-1 }}</a>{% else %}<span></span>{% endif %}
+  {% if n < total %}<a class="btn" href="{{ url_for('dia', token=t, n=n+1) }}">Día {{ n+1 }} →</a>{% endif %}
+</div>
+{% endblock %}

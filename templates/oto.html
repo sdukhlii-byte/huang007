@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Un paso más · {{ cfg.BRAND }}{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+{% set COPY = {
+  'kit_lider': {
+    'kicker': 'Espera. Tu pedido está confirmado, pero falta una cosa.',
+    'title': 'Sábado, 11 de la noche. Mañana te toca dar el estudio. Y la hoja sigue en blanco.',
+    'lines': ['Si diriges un grupo o una célula, conoces esa noche.', 'No es falta de amor por tu gente.', 'Es falta de tiempo.', 'Por eso preparamos esto: 52 estudios ya listos. Uno por semana. Todo el año.', 'Abres, lees diez minutos, y estás preparado.'],
+    'bullets': ['52 estudios completos: rompehielos, lectura, enseñanza en 3 puntos, preguntas y oración',
+                'Pensados para 45–60 minutos, en grupo, célula o en familia',
+                'Siguen el mismo recorrido de tu plan: tu grupo avanza contigo',
+                'En PDF, para imprimir y repartir'],
+    'yes': 'Sí, agrega el Kit del Líder', 'no': 'No, gracias, prefiero preparar cada estudio desde cero'},
+  'ninos': {
+    'kicker': 'Espera. Tu pedido está confirmado, pero falta una cosa.',
+    'title': 'Tú vas a entender la Biblia en 90 días. ¿Y los niños de tu casa?',
+    'lines': ['Ellos también hacen preguntas.', '«¿Por qué Dios mandó el diluvio?»', '«¿Quién hizo a Dios?»', 'No necesitas ser maestro para responderles.', 'Necesitas una historia, una pregunta y diez minutos juntos antes de dormir.'],
+    'bullets': ['100 historias de la Biblia contadas en lenguaje de niños (4–10 años)',
+                'Una pregunta y una actividad sencilla por historia',
+                'Un versículo corto para memorizar en cada una',
+                'En PDF, para leer en el celular o imprimir'],
+    'yes': 'Sí, agrega la Biblia para niños', 'no': 'No, gracias'},
+  'kit_lider_lite': {
+    'kicker': 'Entendido. Una última opción y no insistimos más.',
+    'title': '¿Y si empiezas con la mitad?',
+    'lines': ['26 estudios listos.', 'Medio año de reuniones preparadas.', 'Al precio de dos cafés.'],
+    'bullets': ['26 estudios completos con preguntas y oración', 'El mismo formato que el Kit completo', 'En PDF, para imprimir'],
+    'yes': 'Sí, quiero la versión esencial', 'no': 'No, gracias'},
+  'ninos_lite': {
+    'kicker': 'Entendido. Una última opción y no insistimos más.',
+    'title': '¿Y si empiezas con 50 historias?',
+    'lines': ['Las 50 más importantes, del Edén a la resurrección.', 'Con su pregunta y su actividad.', 'Para empezar esta misma noche.'],
+    'bullets': ['50 historias para niños de 4 a 10 años', 'Pregunta, actividad y versículo en cada una', 'En PDF, para leer o imprimir'],
+    'yes': 'Sí, quiero las 50 historias', 'no': 'No, gracias'},
+  'audio': {
+    'kicker': 'Último paso.',
+    'title': 'Habrá días en que no vas a poder sentarte a leer.',
+    'lines': ['El tráfico. La cocina. El turno doble.', 'Esos son los días en que un plan se abandona.', 'A menos que puedas escucharlo.', 'Tu plan completo, narrado. Le das play y sigues con tu día.'],
+    'bullets': ['Los 90 días de tu plan en audio', 'Contexto, explicación, aplicación y oración en cada día', 'Desde el celular, sin instalar nada'],
+    'yes': 'Sí, agrega mi plan en audio', 'no': 'No, gracias, solo quiero leerlo'}
+} %}
+{% set c = COPY[key] %}
+{% block body %}
+<div class="steps">Paso {{ {'1': 2, '1d': 2, '2': 3}[step] }} de 3</div>
+{% if error %}<div class="card" style="border-color:#b33a2c">El pago no se completó. Puedes intentarlo de nuevo.</div>{% endif %}
+<span class="badge">{{ c.kicker }}</span>
+<div class="letter"><h1>{{ c.title }}</h1></div>
+<div class="letter">{% for l in c.lines %}<p>{{ l }}</p>{% endfor %}</div>
+<div class="card">
+  <h3 style="margin-top:0">{{ product.name }}</h3>
+  <ul class="ticks">{% for b in c.bullets %}<li>{{ b }}</li>{% endfor %}</ul>
+  <div class="price">{% if cfg.SHOW_COMPARE_AT %}<span class="old">${{ '%.0f'|format(product.compare_at) }}</span>{% endif %}<span class="now">${{ '%.0f'|format(product.price) }}</span></div>
+  <p class="small muted center">Pago único, se agrega a tu pedido{% if step != '2' %} con un clic{% endif %}.</p>
+</div>
+<button class="btn" id="yes">{{ c.yes }} →</button>
+<p class="err center" id="err"></p>
+<div id="whop-checkout" style="display:none;margin-top:14px"></div>
+<button class="btn secondary" id="no">{{ c.no }}</button>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.whop.com/elements/amber/elements.js" data-whop-elements></script>
+<script>
+(function () {
+  var LEAD = {{ lead.id|tojson }}, STEP = {{ step|tojson }}, KEY = {{ key|tojson }};
+  var PRICE = {{ product.price }}, PLAN = {{ plan_id|tojson }};
+  var RETURN = {{ (cfg.BASE_URL ~ url_for('oto_retorno', step=step, lead_id=lead.id))|tojson }};
+  var yes = document.getElementById('yes'), no = document.getElementById('no'), err = document.getElementById('err');
+
+  function post(accept) {
+    return fetch('/api/oto/' + STEP + '/' + LEAD, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accept: accept }) }).then(function (r) { return r.json(); });
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function embedded() {
+    if (!PLAN || !window.WhopElements) { err.textContent = 'No se pudo cargar el pago. Escríbenos a {{ cfg.SUPPORT_EMAIL }}.'; return; }
+    yes.style.display = 'none';
+    var box = document.getElementById('whop-checkout'); box.style.display = 'block';
+    var h = window.WhopElements().checkout.create({
+      plan: PLAN, locale: 'es', returnUrl: RETURN,
+      metadata: { lead_id: LEAD, kind: 'upsell', items: KEY, step: STEP },
+      onComplete: function (c) {
+        if (c && c.result === 'payment') {
+          px('UpsellPurchase', { value: PRICE, currency: 'USD', content_ids: [KEY] }, c.paymentId, true);
+          location.href = RETURN + '?payment=' + encodeURIComponent(c.paymentId) + '&status=succeeded';
+        }
+      }
+    });
+    h.create('checkout').mount('#whop-checkout');
+    box.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  async function accept() {
+    yes.disabled = true; yes.textContent = 'Procesando…'; err.textContent = '';
+    try {
+      var res = await post(true);
+      // Si el webhook de la primera compra aún no llegó, esperamos unos segundos y reintentamos el clic único.
+      for (var i = 0; res.fallback && !res.has_member && i < 4; i++) { await sleep(1500); res = await post(true); }
+      if (res.next) { px('UpsellPurchase', { value: PRICE, currency: 'USD', content_ids: [KEY] }, res.payment_id, true); location.href = res.next; return; }
+      if (res.redirect) { location.href = res.redirect; return; }
+      embedded();
+    } catch (e) {
+      embedded();
+    }
+  }
+
+  yes.onclick = accept;
+  no.onclick = function () { no.disabled = true; post(false).then(function (r) { location.href = r.next; }); };
+})();
+</script>
+{% endblock %}

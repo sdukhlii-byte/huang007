@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ cfg.BRAND }}{% endblock %}</title>
+  <meta name="robots" content="{% block robots %}index,follow{% endblock %}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% if cfg.META_PIXEL_ID %}
+  <script>
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+  n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+  n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+  t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+  document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init', '{{ cfg.META_PIXEL_ID }}');
+  fbq('track', 'PageView');
+  </script>
+  {% endif %}
+  <script>
+    window.px = function (name, params, eventID, custom) {
+      try {
+        if (!window.fbq) return;
+        var opts = eventID ? { eventID: eventID } : {};
+        if (custom) fbq('trackCustom', name, params || {}, opts); else fbq('track', name, params || {}, opts);
+      } catch (e) {}
+    };
+    window.uid = function (p) { return (p || 'ev') + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); };
+  </script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <div class="wrap {% block wrapclass %}{% endblock %}">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M12 6v7M9.5 8.5h5"/></svg>
+      {{ cfg.BRAND }}
+    </div>
+    {% block body %}{% endblock %}
+    <footer class="site">
+      <a href="/privacidad">Privacidad</a>·<a href="/terminos">Términos</a>·<a href="/reembolsos">Reembolsos</a>
+      <div style="margin-top:6px">¿Dudas? {{ cfg.SUPPORT_EMAIL }}</div>
+      <div style="margin-top:6px">Este sitio no forma parte de Facebook ni de Meta Platforms, Inc.</div>
+    </footer>
+  </div>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

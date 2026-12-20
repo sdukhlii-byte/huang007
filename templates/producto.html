@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} · {{ cfg.BRAND }}{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+{% set t = lead.access_token %}
+{% block body %}
+<a href="{{ url_for('mi_plan', token=t) }}" class="small">← Mi plan</a>
+<h1>{{ product.name }}</h1>
+<a class="btn secondary" href="{{ url_for('descargar_pdf', token=t, key=key) }}">Descargar en PDF</a>
+
+{% for it in items %}
+<details class="card">
+  {% if key == 'oraciones' %}
+    <summary>Día {{ it.n }} · {{ it.mes }}</summary>
+    <p class="muted small">{{ it.ref }}</p>
+    <div class="quote">{{ it.texto }}</div>
+  {% elif key == 'parabolas' %}
+    <summary>{{ loop.index }}. {{ it.titulo }}</summary>
+    <p class="muted small">{{ it.ref }}</p>
+    <p>{{ it.resumen }}</p>
+    <div class="sec-label">Qué significa</div><p>{{ it.significado }}</p>
+    <div class="sec-label">Para tu vida</div><p>{{ it.aplicacion }}</p>
+  {% elif key in ('kit_lider', 'kit_lider_lite') %}
+    <summary>Estudio {{ loop.index }}. {{ it.titulo }}</summary>
+    <p class="muted small">{{ it.ref }}</p>
+    <div class="sec-label">Objetivo</div><p>{{ it.objetivo }}</p>
+    <div class="sec-label">Para romper el hielo</div><p>{{ it.rompehielo }}</p>
+    <div class="sec-label">Enseñanza</div><ul>{% for p in it.puntos %}<li>{{ p }}</li>{% endfor %}</ul>
+    <div class="sec-label">Preguntas</div><ol>{% for q in it.preguntas %}<li>{{ q }}</li>{% endfor %}</ol>
+    <div class="sec-label">Aplicación</div><p>{{ it.aplicacion }}</p>
+    <div class="sec-label">Oración</div><div class="quote">{{ it.oracion }}</div>
+  {% else %}
+    <summary>{{ loop.index }}. {{ it.titulo }}</summary>
+    <p class="muted small">{{ it.ref }}</p>
+    <p>{{ it.historia }}</p>
+    <div class="sec-label">Pregunta</div><p>{{ it.pregunta }}</p>
+    <div class="sec-label">Actividad</div><p>{{ it.actividad }}</p>
+    <div class="sec-label">Para memorizar</div><p><i>{{ it.memorizar }}</i></p>
+  {% endif %}
+</details>
+{% endfor %}
+{% endblock %}

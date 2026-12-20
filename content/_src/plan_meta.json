@@ -1,0 +1,22 @@
+{
+"intro": {
+  "evangelico": {
+    "titulo": "Cómo usar tu plan",
+    "parrafos": [
+      "Durante 90 días vas a recorrer toda la historia de la Biblia, en orden: de la Creación al Apocalipsis. No vas a leer cada capítulo, sino los pasajes clave que cuentan la historia completa y muestran cómo todo apunta a Jesús.",
+      "Cada día tiene una lectura corta para hacer en tu Biblia (te sugerimos Reina-Valera 1960) y, si tienes más tiempo, una lectura ampliada. Después encontrarás el contexto, el versículo clave, una explicación sencilla, una aplicación para tu vida, una pregunta para pensar y una oración.",
+      "Elige un momento fijo del día, por ejemplo con el café de la mañana. Si un día no puedes, no te desanimes: retoma donde lo dejaste. Lo importante no es la perfección, sino la constancia.",
+      "Antes de leer, ora con las palabras del joven Samuel: «Habla, Señor, que tu siervo escucha»."
+    ]
+  },
+  "catolico": {
+    "titulo": "Cómo usar tu plan",
+    "parrafos": [
+      "Durante 90 días vas a recorrer toda la historia de la Biblia, en orden: de la Creación al Apocalipsis. No vas a leer cada capítulo, sino los pasajes clave que cuentan la historia completa y muestran cómo todo apunta a Jesucristo.",
+      "Tu plan sigue la Biblia católica, con sus 73 libros, e incluye pasajes de libros como el Eclesiástico, Tobías y Macabeos. Usa una Biblia católica aprobada, por ejemplo la Biblia de Jerusalén, la Biblia de América o la Biblia Latinoamericana. En los Salmos verás dos números, porque algunas Biblias católicas usan la numeración griega: Salmo 23 (22).",
+      "Cada día tiene una lectura corta y, si tienes más tiempo, una lectura ampliada. Después encontrarás el contexto, el versículo clave, una explicación sencilla, una aplicación para tu vida, una pregunta para pensar y una oración. Puede ser un buen complemento a las lecturas de la Misa, no un sustituto.",
+      "Elige un momento fijo del día. Si un día no puedes, retoma donde lo dejaste. Antes de leer, ora: «Habla, Señor, que tu siervo escucha»."
+    ]
+  }
+}
+}

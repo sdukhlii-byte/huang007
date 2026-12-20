@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block title %}Tu resultado y tu plan · {{ cfg.BRAND }}{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+{% set lvl = {'principiante': 1, 'intermedio': 2, 'avanzado': 3}[lead.level or 'principiante'] %}
+{% set a = lead.answers %}
+{% set mins = lead.minutes or 10 %}
+{% set price = '%.0f'|format(products.plan90.price) %}
+{% set d1 = preview[0] %}
+{% block wrapclass %}has-sticky{% endblock %}
+{% block body %}
+{% if error %}<div class="card" style="border-color:#b33a2c">El pago no se completó. Puedes intentarlo de nuevo abajo.</div>{% endif %}
+
+<div class="letter">
+<span class="badge">Tu resultado: nivel {{ (lead.level or 'principiante')|capitalize }}</span>
+<div class="level">{% for i in range(3) %}<span class="{{ 'on' if i < lvl }}"></span>{% endfor %}</div>
+
+<h1>No te falta fe.<br>No te falta disciplina.<br><span class="hl">Te falta el orden.</span></h1>
+
+{% if cfg.VIDEO_URL %}
+<div class="vsl">
+  {% if cfg.VIDEO_URL.endswith('.mp4') %}<video src="{{ cfg.VIDEO_URL }}" controls playsinline preload="metadata"></video>
+  {% else %}<iframe src="{{ cfg.VIDEO_URL }}" allow="autoplay; fullscreen" allowfullscreen></iframe>{% endif %}
+</div>
+{% endif %}
+
+<p>Hola:</p>
+<p>Lo que vas a leer puede sonar un poco raro al principio.</p>
+<p>Pero al final todo va a tener sentido.</p>
+<p>{% if lvl == 1 %}Tu test dice que conoces historias sueltas de la Biblia. Noé. David. La cruz.{% elif lvl == 2 %}Tu test dice que tienes buena base. Conoces las historias. Sabes ubicar varias.{% else %}Tu test dice que conoces bien la Biblia. Mejor que la mayoría.{% endif %}</p>
+<p>{% if lvl == 3 %}Pero conocer las piezas no es lo mismo que poder explicar cómo encajan.{% else %}Pero cuando intentas unirlas… se enredan.{% endif %}</p>
+<p>¿Quién vino primero, Daniel o David?</p>
+<p>¿Dónde encajan los profetas?</p>
+<p>¿Qué tiene que ver Levítico con Jesús?</p>
+<p>Y entonces pasa lo de siempre:</p>
+<p>{% if a.barrera == 'tiempo' %}Dices «cuando tenga tiempo». Y el tiempo no llega.{% elif a.barrera == 'empezar' %}Abres la Biblia… y no sabes por dónde empezar.{% elif a.barrera == 'dificil' %}Lees un capítulo… y lo cierras sin haber entendido qué quiso decir.{% else %}Empiezas con ganas en Génesis… y lo dejas en Levítico.{% endif %}</p>
+<p>Y te sientes culpable.</p>
+<p class="big">No es tu culpa.</p>
+<p>Nadie te dijo esto:</p>
+<p><span class="hl">La Biblia no está escrita en orden cronológico.</span></p>
+<p>Los profetas hablan en medio de la historia de los reyes, pero están cientos de páginas después.</p>
+<p>Los salmos de David están lejos de la vida de David.</p>
+<p>Job probablemente vivió en tiempos de Abraham, y está a la mitad del libro.</p>
+<p>Leerla de la página 1 a la última es como ver una serie con los capítulos mezclados.</p>
+<p>Claro que te pierdes.</p>
+
+<h2>Esto NO es lo que te voy a proponer</h2>
+<ul class="no">
+  <li>No es otro devocional de un versículo suelto al día.</li>
+  <li>No es «la Biblia en un año» (ese que se abandona en febrero).</li>
+  <li>No es un curso de teología con palabras en griego.</li>
+  <li>No es una app que te manda 12 notificaciones.</li>
+</ul>
+<p>Es algo mucho más simple.</p>
+<p><b>Un hilo.</b></p>
+<p>Los pasajes clave de toda la Biblia, <span class="hl">puestos en orden</span>, de la Creación al Apocalipsis.</p>
+<p>Uno por día. Durante 90 días.</p>
+<p>{{ mins }} minutos, como elegiste en el test.</p>
+<p>Y en cada uno, lo que nadie te explicó: quién habla, cuándo, por qué, y qué tiene que ver contigo hoy.</p>
+<p>Lo llamamos tu <b>Plan Bíblico Personalizado de 90 días</b>.</p>
+
+<h2>No me creas. Mira el Día 1.</h2>
+<p>Esto es exactamente lo que recibes cada mañana:</p>
+<div class="sample">
+  <div class="sec-label" style="margin-top:0">Día 1: {{ d1.titulo }} · {{ d1.lectura }}</div>
+  <p><b>Contexto.</b> {{ d1.contexto }}</p>
+  <p><b>Qué significa.</b> {{ d1.explicacion }}</p>
+  <p><b>Para tu vida hoy.</b> {{ d1.aplicacion }}</p>
+  <p style="margin:0"><b>Oración.</b> <i>{{ d1.oracion }}</i></p>
+</div>
+<p>Eso es un día.</p>
+<p>Ahora imagina 90, uno detrás de otro, contando una sola historia.</p>
+{% for d in preview[1:] %}<p style="margin-bottom:.35em"><b>Día {{ d.d }}:</b> {{ d.titulo }}</p>{% endfor %}
+<p class="muted">… y 85 días más, hasta el último capítulo del Apocalipsis.</p>
+
+<button class="btn go-btn" id="go">Quiero empezar mi Día 1 →<span class="sub">&nbsp;· ${{ price }}, pago único</span></button>
+
+<h2>Lo que vas a descubrir en el camino</h2>
+<ul class="fasc">
+  <li>Por qué Dios nunca le explicó a Job su sufrimiento… y lo que le dio en lugar de una explicación. <span class="muted">(Día 8)</span></li>
+  <li>El detalle del maná que desarma la ansiedad por el dinero. <span class="muted">(Día 26)</span></li>
+  <li>Qué tiene que ver una serpiente de bronce en el desierto con Juan 3:16. <span class="muted">(Días 31 y 77)</span></li>
+  <li>Las tres palabras de unos jóvenes frente a un horno que cambian tu manera de orar. <span class="muted">(Día 67)</span></li>
+  <li>Por qué Jeremías 29:11 no significa lo que casi todos creen. <span class="muted">(Día 64)</span></li>
+  <li>Por qué Pentecostés es la torre de Babel… al revés. <span class="muted">(Día 87)</span></li>
+  <li>Cómo termina la Biblia exactamente donde empezó. <span class="muted">(Día 90)</span></li>
+</ul>
+
+<h2>Y esto es lo que NO necesitas</h2>
+<p>No necesitas saber griego ni hebreo.</p>
+<p>No necesitas haber ido a un seminario.</p>
+<p>No necesitas una hora libre al día.</p>
+<p>No necesitas haber leído la Biblia completa antes.</p>
+<p>No necesitas instalar nada.</p>
+<p>Necesitas tu Biblia. {{ mins }} minutos. Y el orden.</p>
+<p>{% if lead.canon == 'catolico' %}Tu plan sigue la <b>Biblia católica</b>, con sus 73 libros.{% else %}Tu plan sigue la <b>Biblia de 66 libros</b>. Te sugerimos Reina-Valera.{% endif %}</p>
+<p>Lo abres en el celular. O lo imprimes en PDF. Y cada mañana te llega la lectura del día a tu correo.</p>
+
+{% if testimonios %}
+<h2>Lo que dicen quienes ya lo están haciendo</h2>
+{% for t in testimonios %}<div class="quote">«{{ t.texto }}»<br><span class="small muted">{{ t.nombre }}{% if t.lugar %}, {{ t.lugar }}{% endif %}</span></div>{% endfor %}
+{% endif %}
+
+<h2>¿Cuánto cuesta?</h2>
+<p>Un curso bíblico cuesta cientos de dólares.</p>
+<p>Un buen comentario, lo que una cena.</p>
+<p>Tu plan completo de 90 días:</p>
+<div class="price">{% if cfg.SHOW_COMPARE_AT %}<span class="old">${{ '%.0f'|format(products.plan90.compare_at) }}</span>{% endif %}<span class="now">${{ price }}</span></div>
+<p class="center">Una sola vez.</p>
+<p>Son unos {{ (products.plan90.price / 90 * 100)|round|int }} centavos por día.</p>
+<p>Sin suscripción. Sin cobros automáticos. Sin letra pequeña.</p>
+
+<div class="guarantee">
+  <b>Y el riesgo es nuestro, no tuyo.</b>
+  <p style="margin:.5em 0 0">Tienes {{ cfg.GUARANTEE_DAYS }} días. Si no te ayuda a entender la Biblia mejor, nos escribes un correo y te devolvemos cada centavo. Sin preguntas.</p>
+</div>
+
+<h2>Tienes tres opciones</h2>
+<div class="opt3"><b>1. No hacer nada.</b><br>Y el próximo enero, volver a abrir Génesis 1 con las mismas ganas… y el mismo resultado.</div>
+<div class="opt3"><b>2. Hacerlo por tu cuenta.</b><br>Buscar el orden, el contexto y las explicaciones libro por libro. Se puede. Toma meses.</div>
+<div class="opt3 best"><b>3. Empezar hoy el Día 1.</b><br>Con el camino ya trazado. {{ mins }} minutos. Mañana, el Día 2.</div>
+<p>El mejor día para empezar era el 1 de enero.</p>
+<p>El segundo mejor es hoy.</p>
+
+<button class="btn go-btn">Sí, quiero mi plan de 90 días →<span class="sub">&nbsp;· ${{ price }}, pago único</span></button>
+<p class="small muted center" style="margin-top:10px">🔒 Pago seguro · Garantía de {{ cfg.GUARANTEE_DAYS }} días</p>
+</div>
+
+<div id="checkout-zone" style="display:none">
+  <h2>Completa tu pedido</h2>
+  <label class="bump"><input type="checkbox" data-key="parabolas">
+    <span><b>Sí, agrega «{{ products.parabolas.name }}» por solo ${{ '%.0f'|format(products.parabolas.price) }}</b>
+    <span class="small muted">El sembrador. Los talentos. Las diez vírgenes. Conoces las historias; aquí está qué quiso decir Jesús en cada una y cómo vivirla hoy.{% if cfg.SHOW_COMPARE_AT %} Normalmente ${{ '%.0f'|format(products.parabolas.compare_at) }}.{% endif %}</span></span></label>
+  <label class="bump"><input type="checkbox" data-key="oraciones">
+    <span><b>Agrega «{{ products.oraciones.name }}» por ${{ '%.0f'|format(products.oraciones.price) }}</b>
+    <span class="small muted">Para las mañanas en que no sabes qué decirle a Dios: una oración breve con su versículo, para cada día del año.</span></span></label>
+  <p class="small muted" id="total"></p>
+  {% if not plans.plan90 %}
+  <div class="card" style="border-color:#b33a2c">Falta configurar <code>WHOP_PLAN_PLAN90</code>. El checkout aparecerá aquí.</div>
+  {% endif %}
+  <div id="whop-checkout"></div>
+</div>
+
+<div class="letter">
+<h2>Preguntas frecuentes</h2>
+<details class="faq"><summary>¿Es una suscripción?</summary><p>No. Pagas ${{ price }} una sola vez y el plan es tuyo. No hay cobros automáticos.</p></details>
+<details class="faq"><summary>¿Qué Biblia necesito?</summary><p>La que ya tienes. {% if lead.canon == 'catolico' %}Cualquier Biblia católica aprobada sirve.{% else %}Te sugerimos Reina-Valera, pero cualquier traducción sirve.{% endif %} El plan te dice qué pasaje leer y te lo explica.</p></details>
+<details class="faq"><summary>¿Y si un día no puedo?</summary><p>No pasa nada. Retomas donde lo dejaste. Todos los días quedan abiertos para ti, sin fecha de vencimiento.</p></details>
+<details class="faq"><summary>¿Cómo lo recibo?</summary><p>Al instante. Después del pago se abre tu plan y te enviamos el enlace a tu correo. Puedes leerlo en el celular o descargar el PDF.</p></details>
+<details class="faq"><summary>Tengo poco tiempo. ¿De verdad son {{ mins }} minutos?</summary><p>Sí. La lectura de cada día es corta, y la explicación se lee en dos o tres minutos. Si un día tienes más tiempo, hay una lectura ampliada.</p></details>
+<details class="faq"><summary>¿Reemplaza a mi iglesia o a mi pastor?</summary><p>No, y no quiere hacerlo. Es un apoyo para tu lectura personal. Vas a llegar al domingo entendiendo más.</p></details>
+<details class="faq"><summary>¿Y si no me gusta?</summary><p>Nos escribes a {{ cfg.SUPPORT_EMAIL }} dentro de {{ cfg.GUARANTEE_DAYS }} días y te devolvemos el dinero.</p></details>
+
+<p class="sig">Con cariño,<br>El equipo de {{ cfg.BRAND }}</p>
+<div class="ps">
+  <p><b>P. D.</b> Si solo leíste el final: es un plan de 90 días que pone toda la Biblia en orden, con una explicación sencilla cada día. {{ mins }} minutos. ${{ price }} una sola vez. Garantía de {{ cfg.GUARANTEE_DAYS }} días.</p>
+  <p><b>P. D. 2.</b> Dentro de 90 días vas a estar en algún lugar. Puede ser el mismo de hoy… o al final del Apocalipsis, habiendo entendido por fin la historia completa.</p>
+</div>
+<button class="btn go-btn">Empezar hoy mi Día 1 →</button>
+</div>
+
+<div class="sticky" id="sticky"><button class="btn go-btn">Quiero mi plan · ${{ price }} →</button></div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.whop.com/elements/amber/elements.js" data-whop-elements></script>
+<script>
+(function () {
+  var LEAD = {{ lead.id|tojson }};
+  var PLANS = {{ plans|tojson }};
+  var PRICES = {plan90: {{ products.plan90.price }}, parabolas: {{ products.parabolas.price }}, oraciones: {{ products.oraciones.price }}};
+  var RETURN = {{ (cfg.BASE_URL ~ url_for('pago_retorno', lead_id=lead.id))|tojson }};
+  var handle = null, started = false;
+  var zone = document.getElementById('checkout-zone'), sticky = document.getElementById('sticky');
+
+  function selected() {
+    var keys = ['plan90'];
+    document.querySelectorAll('.bump input:checked').forEach(function (c) { keys.push(c.getAttribute('data-key')); });
+    return keys.filter(function (k) { return PLANS[k]; });
+  }
+  function total(keys) { return keys.reduce(function (s, k) { return s + PRICES[k]; }, 0); }
+
+  function mount() {
+    var keys = selected();
+    document.getElementById('total').textContent = 'Total: $' + total(keys).toFixed(2) + ' USD';
+    if (!PLANS.plan90 || !window.WhopElements) return;
+    if (handle) { try { handle.destroy(); } catch (e) {} }
+    document.getElementById('whop-checkout').innerHTML = '';
+    var opts = {
+      metadata: { lead_id: LEAD, kind: 'front', items: keys.join(',') },
+      returnUrl: RETURN,
+      locale: 'es',
+      onComplete: function (c) {
+        if (c && c.result === 'payment') {
+          px('Purchase', { value: total(keys), currency: 'USD', content_ids: keys }, c.paymentId);
+          location.href = RETURN + '?payment=' + encodeURIComponent(c.paymentId) + '&status=succeeded';
+        }
+      }
+    };
+    if (keys.length > 1) opts.items = keys.map(function (k) { return { plan: PLANS[k], quantity: 1 }; });
+    else opts.plan = PLANS.plan90;
+    handle = window.WhopElements().checkout.create(opts);
+    handle.create('checkout').mount('#whop-checkout');
+  }
+
+  function openCheckout() {
+    zone.style.display = 'block';
+    var keys = selected();
+    if (!started) {
+      started = true;
+      var ev = uid('ic');
+      px('InitiateCheckout', { value: total(keys), currency: 'USD' }, ev);
+      fetch('/api/checkout-started/' + LEAD, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: keys, event_id: ev }) });
+      mount();
+    }
+    zone.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  document.querySelectorAll('.go-btn').forEach(function (b) { b.addEventListener('click', openCheckout); });
+  document.querySelectorAll('.bump input').forEach(function (c) { c.onchange = mount; });
+
+  // Botón fijo en móvil: aparece al pasar el primer botón y se oculta mientras se ve el checkout
+  var first = document.getElementById('go'), zoneVisible = false, pastFirst = false;
+  function sync() { sticky.classList.toggle('on', pastFirst && !zoneVisible); }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (e) { pastFirst = !e[0].isIntersecting && e[0].boundingClientRect.top < 0; sync(); }).observe(first);
+    new IntersectionObserver(function (e) { zoneVisible = e[0].isIntersecting; sync(); }).observe(zone);
+  }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}¡Listo! · {{ cfg.BRAND }}{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+{% block body %}
+<span class="badge">Pedido completado</span>
+<h1>¡Bienvenido/a a tu Plan Bíblico de 90 días!</h1>
+<p>Te enviamos un correo a <b>{{ lead.email }}</b> con tu enlace de acceso. Guárdalo: es tu llave personal.</p>
+<div class="card" id="box">
+  <p id="wait" class="muted">Estamos confirmando tu pago… esto tarda unos segundos.</p>
+  <a class="btn" id="enter" href="{{ url_for('mi_plan', token=lead.access_token) }}" style="display:none">Empezar el Día 1 →</a>
+</div>
+<p class="small muted">¿No ves el correo? Revisa la carpeta de promociones o spam, o escríbenos a {{ cfg.SUPPORT_EMAIL }}.</p>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var tries = 0;
+  function check() {
+    fetch('/api/status/{{ lead.id }}').then(function (r) { return r.json(); }).then(function (s) {
+      if (s.buyer) {
+        document.getElementById('wait').textContent = 'Tu plan está listo.';
+        document.getElementById('enter').style.display = 'block';
+      } else if (++tries < 40) { setTimeout(check, 1500); }
+      else { document.getElementById('wait').textContent = 'Tu pago se está procesando. Recibirás el acceso por correo en cuanto se confirme.'; }
+    });
+  }
+  check();
+})();
+</script>
+{% endblock %}

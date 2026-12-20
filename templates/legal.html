@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ {'privacidad': 'Política de privacidad', 'terminos': 'Términos y condiciones', 'reembolsos': 'Política de reembolsos'}[page] }} · {{ cfg.BRAND }}{% endblock %}
+{% block body %}
+{# PLANTILLA: revisar con un abogado antes de lanzar y completar los datos de la empresa. #}
+{% if page == 'privacidad' %}
+<h1>Política de privacidad</h1>
+<p>Responsable: {{ cfg.COMPANY_LEGAL_NAME }}. Contacto: {{ cfg.SUPPORT_EMAIL }}.</p>
+<p>Recogemos tu correo, tu WhatsApp (si lo das) y tus respuestas al quiz para crear tu plan, enviarte tu acceso, tu lectura diaria y ofertas relacionadas. Puedes darte de baja en cualquier momento desde el enlace de cada correo.</p>
+<p>Los pagos los procesa Whop; no guardamos los datos de tu tarjeta. Usamos el píxel de Meta y cookies para medir nuestros anuncios. Compartimos datos solo con estos proveedores: Whop (pagos), Mailchimp (correo), Meta (medición de anuncios), y nuestro proveedor de alojamiento.</p>
+<p>Puedes pedir acceso, corrección o borrado de tus datos escribiendo a {{ cfg.SUPPORT_EMAIL }}.</p>
+{% elif page == 'terminos' %}
+<h1>Términos y condiciones</h1>
+<p>{{ cfg.BRAND }} vende materiales digitales de estudio bíblico: planes de lectura, guías y audios. Todos los productos son de pago único; no hay suscripciones ni cobros automáticos.</p>
+<p>El acceso es personal. Los materiales son de apoyo para tu estudio y no sustituyen la guía de tu iglesia o comunidad.</p>
+<p>Los pagos se procesan a través de Whop. Al comprar aceptas también sus términos.</p>
+{% else %}
+<h1>Política de reembolsos</h1>
+<p>Si el material no te ayuda, escríbenos a {{ cfg.SUPPORT_EMAIL }} dentro de los {{ cfg.GUARANTEE_DAYS }} días siguientes a tu compra y te devolvemos el dinero. Sin preguntas.</p>
+<p>El reembolso se hace al mismo medio de pago, a través de Whop, y puede tardar algunos días en reflejarse según tu banco.</p>
+{% endif %}
+{% endblock %}
