@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Mi Club · {{ cfg.BRAND }}{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+{% set t = lead.access_token %}
+{% block body %}
+<a href="{{ url_for('mi_plan', token=t) }}" class="small">← Mi plan</a>
+{% if canceled %}<div class="card">Recibimos tu baja. No habrá más cobros y conservas el acceso hasta el final del periodo que ya pagaste.</div>{% endif %}
+<span class="badge">Club · mes {{ cur.n }}</span>
+<h1>{{ cur.titulo }}</h1>
+<p class="muted">{{ cur.subtitulo }}</p>
+{% for m in months|reverse %}
+<div class="card">
+  <h2 style="margin-top:0">Mes {{ m.n }}: {{ m.titulo }}</h2>
+  <div class="days">
+    {% for d in m.days %}<a href="{{ url_for('club_day', token=t, m=m.n, d=d.d) }}">{{ d.d }}</a>{% endfor %}
+  </div>
+</div>
+{% endfor %}
+<p class="small muted center">Tu Club: ${{ '%.2f'|format(product.price) }} al mes. Cada 30 días se abre un plan nuevo.</p>
+<p class="center"><button class="linklike" id="baja">Cancelar mi Club</button></p>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('baja').addEventListener('click', function () {
+  if (!confirm('¿Cancelar tu Club? No habrá más cobros y conservas el acceso hasta el final del periodo pagado.')) return;
+  fetch('/api/club/cancelar/' + {{ lead.access_token|tojson }}, { method: 'POST' })
+    .then(function (r) { return r.json(); }).then(function (j) { location.href = j.next; });
+});
+</script>
+{% endblock %}

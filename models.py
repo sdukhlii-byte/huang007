@@ -64,8 +64,16 @@ class Lead(Base):
         return sorted({e.product_key for e in self.entitlements})
 
     @property
+    def plan_days(self):
+        """Días del plan a los que tiene acceso: 90 (plan completo), 30 (downsell) o 0."""
+        keys = set(self.product_keys)
+        if "plan90" in keys or {"plan30", "plan_resto"} <= keys:
+            return 90
+        return 30 if "plan30" in keys else 0
+
+    @property
     def is_buyer(self):
-        return self.owns("plan90")
+        return self.plan_days > 0
 
 
 class Order(Base):

@@ -1,11 +1,11 @@
 <div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;color:#23222a;line-height:1.55">
   <p style="color:#7a4a1f;font-weight:bold">{{ cfg.BRAND }}</p>
-  <h2>¡Tu Plan Bíblico de 90 días está listo!</h2>
+  <h2>{% if lead.plan_days >= 90 %}¡Tu Plan Bíblico de 90 días está listo!{% else %}¡Tus primeros 30 días del Plan Bíblico están listos!{% endif %}</h2>
   <p>Gracias por tu compra. Este es tu enlace personal de acceso. Guárdalo: desde ahí ves tu lectura de cada día, descargas tus PDF y abres todos tus materiales.</p>
   <p style="text-align:center;margin:26px 0">
     <a href="{{ cfg.BASE_URL }}/mi-plan/{{ lead.access_token }}" style="background:#7a4a1f;color:#fff;padding:14px 24px;border-radius:10px;text-decoration:none;font-weight:bold">Abrir mi plan</a>
   </p>
-  <p>Tu plan dura 90 días. Cada mañana te enviaremos la lectura del día a este correo.</p>
+  <p>Tu plan dura {{ lead.plan_days }} días. Cada mañana te enviaremos la lectura del día a este correo.</p>
   <p>Consejo: elige una hora fija (por ejemplo, con el café de la mañana) y ten tu Biblia a mano.</p>
   <p>Bendiciones,<br>El equipo de {{ cfg.BRAND }}</p>
   <p style="font-size:12px;color:#888">¿Dudas? Responde a este correo o escribe a {{ cfg.SUPPORT_EMAIL }}.</p>

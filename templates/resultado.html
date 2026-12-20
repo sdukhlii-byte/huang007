@@ -125,20 +125,7 @@
 <p class="small muted center" style="margin-top:10px">🔒 Pago seguro · Garantía de {{ cfg.GUARANTEE_DAYS }} días</p>
 </div>
 
-<div id="checkout-zone" style="display:none">
-  <h2>Completa tu pedido</h2>
-  <label class="bump"><input type="checkbox" data-key="parabolas">
-    <span><b>Sí, agrega «{{ products.parabolas.name }}» por solo ${{ '%.0f'|format(products.parabolas.price) }}</b>
-    <span class="small muted">El sembrador. Los talentos. Las diez vírgenes. Conoces las historias; aquí está qué quiso decir Jesús en cada una y cómo vivirla hoy.{% if cfg.SHOW_COMPARE_AT %} Normalmente ${{ '%.0f'|format(products.parabolas.compare_at) }}.{% endif %}</span></span></label>
-  <label class="bump"><input type="checkbox" data-key="oraciones">
-    <span><b>Agrega «{{ products.oraciones.name }}» por ${{ '%.0f'|format(products.oraciones.price) }}</b>
-    <span class="small muted">Para las mañanas en que no sabes qué decirle a Dios: una oración breve con su versículo, para cada día del año.</span></span></label>
-  <p class="small muted" id="total"></p>
-  {% if not plans.plan90 %}
-  <div class="card" style="border-color:#b33a2c">Falta configurar <code>WHOP_PLAN_PLAN90</code>. El checkout aparecerá aquí.</div>
-  {% endif %}
-  <div id="whop-checkout"></div>
-</div>
+{% set front = "plan90" %}{% include "_checkout_zone.html" %}
 
 <div class="letter">
 <h2>Preguntas frecuentes</h2>
@@ -161,69 +148,5 @@
 <div class="sticky" id="sticky"><button class="btn go-btn">Quiero mi plan · ${{ price }} →</button></div>
 {% endblock %}
 {% block scripts %}
-<script src="https://cdn.whop.com/elements/amber/elements.js" data-whop-elements></script>
-<script>
-(function () {
-  var LEAD = {{ lead.id|tojson }};
-  var PLANS = {{ plans|tojson }};
-  var PRICES = {plan90: {{ products.plan90.price }}, parabolas: {{ products.parabolas.price }}, oraciones: {{ products.oraciones.price }}};
-  var RETURN = {{ (cfg.BASE_URL ~ url_for('pago_retorno', lead_id=lead.id))|tojson }};
-  var handle = null, started = false;
-  var zone = document.getElementById('checkout-zone'), sticky = document.getElementById('sticky');
-
-  function selected() {
-    var keys = ['plan90'];
-    document.querySelectorAll('.bump input:checked').forEach(function (c) { keys.push(c.getAttribute('data-key')); });
-    return keys.filter(function (k) { return PLANS[k]; });
-  }
-  function total(keys) { return keys.reduce(function (s, k) { return s + PRICES[k]; }, 0); }
-
-  function mount() {
-    var keys = selected();
-    document.getElementById('total').textContent = 'Total: $' + total(keys).toFixed(2) + ' USD';
-    if (!PLANS.plan90 || !window.WhopElements) return;
-    if (handle) { try { handle.destroy(); } catch (e) {} }
-    document.getElementById('whop-checkout').innerHTML = '';
-    var opts = {
-      metadata: { lead_id: LEAD, kind: 'front', items: keys.join(',') },
-      returnUrl: RETURN,
-      locale: 'es',
-      onComplete: function (c) {
-        if (c && c.result === 'payment') {
-          px('Purchase', { value: total(keys), currency: 'USD', content_ids: keys }, c.paymentId);
-          location.href = RETURN + '?payment=' + encodeURIComponent(c.paymentId) + '&status=succeeded';
-        }
-      }
-    };
-    if (keys.length > 1) opts.items = keys.map(function (k) { return { plan: PLANS[k], quantity: 1 }; });
-    else opts.plan = PLANS.plan90;
-    handle = window.WhopElements().checkout.create(opts);
-    handle.create('checkout').mount('#whop-checkout');
-  }
-
-  function openCheckout() {
-    zone.style.display = 'block';
-    var keys = selected();
-    if (!started) {
-      started = true;
-      var ev = uid('ic');
-      px('InitiateCheckout', { value: total(keys), currency: 'USD' }, ev);
-      fetch('/api/checkout-started/' + LEAD, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items: keys, event_id: ev }) });
-      mount();
-    }
-    zone.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-  document.querySelectorAll('.go-btn').forEach(function (b) { b.addEventListener('click', openCheckout); });
-  document.querySelectorAll('.bump input').forEach(function (c) { c.onchange = mount; });
-
-  // Botón fijo en móvil: aparece al pasar el primer botón y se oculta mientras se ve el checkout
-  var first = document.getElementById('go'), zoneVisible = false, pastFirst = false;
-  function sync() { sticky.classList.toggle('on', pastFirst && !zoneVisible); }
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(function (e) { pastFirst = !e[0].isIntersecting && e[0].boundingClientRect.top < 0; sync(); }).observe(first);
-    new IntersectionObserver(function (e) { zoneVisible = e[0].isIntersecting; sync(); }).observe(zone);
-  }
-})();
-</script>
+{% set front = "plan90" %}{% include "_checkout_js.html" %}
 {% endblock %}

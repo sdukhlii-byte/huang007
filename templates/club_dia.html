@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ d.titulo }} · Club · {{ cfg.BRAND }}{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+{% set t = lead.access_token %}
+{% block body %}
+<a href="{{ url_for('club_home', token=t) }}" class="small">← Mi Club</a>
+<div class="sec-label">Día {{ n }} de {{ total }} · {{ month.titulo }}</div>
+<h1>{{ d.titulo }}</h1>
+<div class="card">
+  <div class="sec-label" style="margin-top:0">Lee hoy en tu Biblia</div>
+  <p style="font-size:1.15rem"><b>{{ d.lectura }}{% if lead.canon == 'catolico' and d.salmo_cat != d.salmo %} ({{ d.salmo_cat }}){% endif %}</b></p>
+</div>
+<div class="sec-label">La idea de hoy</div>
+<p><b>{{ d.idea }}</b></p>
+<div class="sec-label">Versículo clave · {{ d.clave }}</div>
+<p class="muted small">Búscalo en tu Biblia y subráyalo.</p>
+<div class="sec-label">Qué significa</div>
+<p>{{ d.reflexion }}</p>
+<div class="sec-label">Pregunta para pensar</div>
+<p><i>{{ d.pregunta }}</i></p>
+<div class="sec-label">Oración</div>
+<div class="quote">{{ d.oracion }}</div>
+<div class="nav">
+  {% if n > 1 %}<a class="btn secondary" href="{{ url_for('club_day', token=t, m=month.n, d=n-1) }}">← Día {{ n-1 }}</a>{% else %}<span></span>{% endif %}
+  {% if n < total %}<a class="btn" href="{{ url_for('club_day', token=t, m=month.n, d=n+1) }}">Día {{ n+1 }} →</a>{% endif %}
+</div>
+{% endblock %}

@@ -9,7 +9,12 @@ def env(name, default=""):
 BRAND = env("BRAND_NAME", "Biblia Clara")
 BASE_URL = env("BASE_URL", "http://localhost:5000").rstrip("/")
 SECRET_KEY = env("SECRET_KEY", "dev-secret-change-me")
-DATABASE_URL = env("DATABASE_URL", "sqlite:///biblia_clara.db").replace("postgres://", "postgresql://", 1)
+DATABASE_URL = env("DATABASE_URL", "sqlite:///biblia_clara.db")
+# Railway da postgres:// o postgresql://; SQLAlchemy 2.1 usa psycopg (v3) por defecto y aquí instalamos psycopg2.
+for _prefix in ("postgres://", "postgresql://"):
+    if DATABASE_URL.startswith(_prefix):
+        DATABASE_URL = "postgresql+psycopg2://" + DATABASE_URL[len(_prefix):]
+        break
 SUPPORT_EMAIL = env("SUPPORT_EMAIL", "ayuda@example.com")
 COMPANY_LEGAL_NAME = env("COMPANY_LEGAL_NAME", "TU EMPRESA")
 GUARANTEE_DAYS = int(env("GUARANTEE_DAYS", "30"))
@@ -25,6 +30,11 @@ WHOP_WEBHOOK_SECRET = env("WHOP_WEBHOOK_SECRET")  # ws_...
 WHOP_API_BASE = env("WHOP_API_BASE", "https://api.whop.com/api/v1")
 # true = intentar cobro en un clic con la tarjeta guardada; si falla se muestra checkout embebido
 WHOP_ONE_CLICK = env("WHOP_ONE_CLICK", "true").lower() == "true"
+# "elements": formulario de pago propio (payment elements) que guarda la tarjeta para los upsells en un clic.
+# "embed": checkout embebido clásico de Whop (no guarda la tarjeta; los upsells piden la tarjeta otra vez).
+WHOP_CHECKOUT_MODE = env("WHOP_CHECKOUT_MODE", "elements").lower()
+WHOP_ENVIRONMENT = env("WHOP_ENVIRONMENT", "production").lower()  # production | sandbox
+WHOP_STATUS_POLLS = int(env("WHOP_STATUS_POLLS", "4"))
 
 # --- Meta ---
 META_PIXEL_ID = env("META_PIXEL_ID")
@@ -50,6 +60,21 @@ PRODUCTS = {
         "name": "Plan Bíblico Personalizado de 90 días",
         "short": "Tu plan de 90 días",
         "price": 15.00, "compare_at": 37.00, "role": "front",
+    },
+    "plan30": {
+        "name": "Plan Bíblico: los primeros 30 días (de la Creación al Éxodo)",
+        "short": "Tus primeros 30 días",
+        "price": 7.00, "compare_at": 15.00, "role": "front_downsell",
+    },
+    "plan_resto": {
+        "name": "Completa tu plan: días 31 a 90 (del Éxodo al Apocalipsis)",
+        "short": "Días 31 a 90",
+        "price": 9.00, "compare_at": 15.00, "role": "unlock",
+    },
+    "club": {
+        "name": "Club Biblia Clara: un plan nuevo de 30 días cada mes",
+        "short": "Club mensual",
+        "price": 4.99, "compare_at": 9.00, "role": "sub", "recurring": True,
     },
     "parabolas": {
         "name": "Las 40 parábolas de Jesús explicadas",
@@ -89,6 +114,12 @@ PRODUCTS = {
 }
 
 BUMPS = ["parabolas", "oraciones"]
+FRONTS = ["plan90", "plan30"]          # productos que abren el embudo (el segundo es el downsell del frente)
+PLAN_KEYS = ["plan90", "plan30", "plan_resto"]
+CLUB = "club"                           # suscripción mensual (plan recurrente en Whop: WHOP_PLAN_CLUB)
+DOWNSELL_DAYS = 30                      # días que incluye plan30
+# Oferta de downsell del frente: vence de verdad N horas después de la primera visita de cada persona.
+DOWNSELL_HOURS = int(env("DOWNSELL_HOURS", "48"))
 
 # Lo que incluye cada producto (los "lite" dan acceso a una parte del contenido completo)
 INCLUDES = {

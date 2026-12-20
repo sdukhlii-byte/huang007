@@ -31,8 +31,17 @@
 <div class="sec-label">Oración</div>
 <div class="quote">{{ d.oracion }}</div>
 
+{% if upsell %}
+<div class="card unlock">
+  <span class="badge">{% if n >= access %}Terminaste tus {{ access }} días{% else %}Te quedan {{ access - n }} días{% endif %}</span>
+  <h3 style="margin-top:8px">El plan sigue 60 días más, hasta el Apocalipsis</h3>
+  <p>No te quedes a mitad de la historia. Abre los días 31 a 90 y sigue mañana donde lo dejaste.</p>
+  <a class="btn" href="{{ url_for('comprar', token=t, key='plan_resto') }}">Abrir los días 31 a 90 · ${{ '%.0f'|format(upsell.price) }} →</a>
+</div>
+{% endif %}
 <div class="nav">
   {% if n > 1 %}<a class="btn secondary" href="{{ url_for('dia', token=t, n=n-1) }}">← Día {{ n-1 }}</a>{% else %}<span></span>{% endif %}
-  {% if n < total %}<a class="btn" href="{{ url_for('dia', token=t, n=n+1) }}">Día {{ n+1 }} →</a>{% endif %}
+  {% if n < access %}<a class="btn" href="{{ url_for('dia', token=t, n=n+1) }}">Día {{ n+1 }} →</a>
+  {% elif n < total %}<a class="btn" href="{{ url_for('comprar', token=t, key='plan_resto') }}">Día {{ n+1 }} 🔒</a>{% endif %}
 </div>
 {% endblock %}

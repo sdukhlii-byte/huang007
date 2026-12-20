@@ -11,6 +11,9 @@
   <input type="email" id="email" placeholder="tu@correo.com" autocomplete="email" inputmode="email">
   <input type="tel" id="whatsapp" placeholder="WhatsApp (opcional) +1 555 123 4567" autocomplete="tel" inputmode="tel">
   <label class="check"><input type="checkbox" id="wa_optin"> Quiero recibir mi lectura diaria también por WhatsApp.</label>
+  {% if cfg.whop_plan_id('club') %}
+  <label class="check"><input type="checkbox" id="club_optin"> Sí, quiero además un plan nuevo cada mes (Club, ${{ '%.2f'|format(products.club.price) }} al mes). Se agrega a mi pedido al pagar y puedo cancelarlo cuando quiera.</label>
+  {% endif %}
   <div class="err" id="err"></div>
   <button class="btn" id="send">Ver mi resultado →</button>
   <p class="small muted center">Al continuar aceptas nuestros <a href="/terminos" target="_blank">Términos</a> y la

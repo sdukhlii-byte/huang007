@@ -1,0 +1,11 @@
+<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;color:#23222a;line-height:1.55">
+  <p style="color:#7a4a1f;font-weight:bold">{{ cfg.BRAND }} · Club</p>
+  <h2>Tu Club está activo</h2>
+  <p>Este mes: <b>{{ month.titulo }}</b>. {{ month.subtitulo }}</p>
+  <p style="text-align:center;margin:26px 0">
+    <a href="{{ cfg.BASE_URL }}/mi-plan/{{ lead.access_token }}/club" style="background:#7a4a1f;color:#fff;padding:14px 24px;border-radius:10px;text-decoration:none;font-weight:bold">Abrir mi Club</a>
+  </p>
+  <p>Cada 30 días se abre un plan nuevo en tu área.</p>
+  <p style="font-size:13px;color:#555">Tu suscripción: ${{ '%.2f'|format(product.price) }} al mes, a la tarjeta de tu compra. Puedes cancelarla cuando quieras desde ese mismo enlace («Cancelar mi Club») o respondiendo a este correo.</p>
+  <p style="font-size:12px;color:#888">¿Dudas? {{ cfg.SUPPORT_EMAIL }}</p>
+</div>

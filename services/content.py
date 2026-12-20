@@ -90,3 +90,8 @@ def testimonios():
         with open(path, encoding="utf-8") as f:
             return json.load(f)
     return []
+
+
+def club_months():
+    """Planes mensuales del Club (content/club.json). Cada mes: {n, titulo, subtitulo, days[]}."""
+    return _load("club.json")["months"]

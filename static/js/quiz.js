@@ -164,6 +164,7 @@
           answers: answers, email: email,
           whatsapp: document.getElementById('whatsapp').value.trim(),
           whatsapp_optin: document.getElementById('wa_optin').checked,
+          club_optin: !!(document.getElementById('club_optin') && document.getElementById('club_optin').checked),
           utm: utm(), fbp: cookie('_fbp'), fbc: fbc(), event_id: eventId
         })
       }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })

@@ -5,7 +5,7 @@
   'kit_lider': {
     'kicker': 'Espera. Tu pedido está confirmado, pero falta una cosa.',
     'title': 'Sábado, 11 de la noche. Mañana te toca dar el estudio. Y la hoja sigue en blanco.',
-    'lines': ['Si diriges un grupo o una célula, conoces esa noche.', 'No es falta de amor por tu gente.', 'Es falta de tiempo.', 'Por eso preparamos esto: 52 estudios ya listos. Uno por semana. Todo el año.', 'Abres, lees diez minutos, y estás preparado.'],
+    'lines': ['Si diriges un grupo o una célula, conoces esa noche.', 'No es falta de amor por tu gente.', 'Es falta de tiempo.', 'Por eso preparamos esto: 52 estudios ya listos. Uno por semana. Todo el año.', 'Abres, lees diez minutos, y ya tienes tu estudio listo.'],
     'bullets': ['52 estudios completos: rompehielos, lectura, enseñanza en 3 puntos, preguntas y oración',
                 'Pensados para 45–60 minutos, en grupo, célula o en familia',
                 'Siguen el mismo recorrido de tu plan: tu grupo avanza contigo',
@@ -37,11 +37,17 @@
     'title': 'Habrá días en que no vas a poder sentarte a leer.',
     'lines': ['El tráfico. La cocina. El turno doble.', 'Esos son los días en que un plan se abandona.', 'A menos que puedas escucharlo.', 'Tu plan completo, narrado. Le das play y sigues con tu día.'],
     'bullets': ['Los 90 días de tu plan en audio', 'Contexto, explicación, aplicación y oración en cada día', 'Desde el celular, sin instalar nada'],
-    'yes': 'Sí, agrega mi plan en audio', 'no': 'No, gracias, solo quiero leerlo'}
+    'yes': 'Sí, agrega mi plan en audio', 'no': 'No, gracias, solo quiero leerlo'},
+  'club': {
+    'kicker': 'Una cosa más, y terminamos.',
+    'title': '¿Y el día 91?',
+    'lines': ['Tu plan dura 90 días.', 'Después, la mayoría vuelve a lo de antes: abrir la Biblia al azar, o no abrirla.', 'El Club es para que eso no te pase.', 'Cada mes se abre en tu área un plan nuevo de 30 días, con el mismo formato.', 'Este mes: los Salmos, para aprender a orar.'],
+    'bullets': ['Un plan nuevo de 30 días cada mes, en tu misma área', 'Mes 1: «Salmos: 30 días para aprender a orar», disponible hoy', 'Lo cancelas cuando quieras desde tu área, con un clic'],
+    'yes': 'Sí, quiero el Club', 'no': 'No, gracias, con mi plan me basta'}
 } %}
 {% set c = COPY[key] %}
 {% block body %}
-<div class="steps">Paso {{ {'1': 2, '1d': 2, '2': 3}[step] }} de 3</div>
+<div class="steps">Paso {{ {'1': 2, '1d': 2, '2': 3, '3': 3}[step] }} de 3</div>
 {% if error %}<div class="card" style="border-color:#b33a2c">El pago no se completó. Puedes intentarlo de nuevo.</div>{% endif %}
 <span class="badge">{{ c.kicker }}</span>
 <div class="letter"><h1>{{ c.title }}</h1></div>
@@ -49,8 +55,12 @@
 <div class="card">
   <h3 style="margin-top:0">{{ product.name }}</h3>
   <ul class="ticks">{% for b in c.bullets %}<li>{{ b }}</li>{% endfor %}</ul>
-  <div class="price">{% if cfg.SHOW_COMPARE_AT %}<span class="old">${{ '%.0f'|format(product.compare_at) }}</span>{% endif %}<span class="now">${{ '%.0f'|format(product.price) }}</span></div>
+  <div class="price">{% if cfg.SHOW_COMPARE_AT %}<span class="old">${{ '%.0f'|format(product.compare_at) }}</span>{% endif %}<span class="now">${{ ('%.2f' if product.recurring else '%.0f')|format(product.price) }}</span>{% if product.recurring %}<span class="small muted"> al mes</span>{% endif %}</div>
+  {% if product.recurring %}
+  <p class="small muted center">Se cobra ${{ '%.2f'|format(product.price) }} hoy y luego cada mes a la misma tarjeta, hasta que lo canceles. Cancelas cuando quieras desde tu área.</p>
+  {% else %}
   <p class="small muted center">Pago único, se agrega a tu pedido{% if step != '2' %} con un clic{% endif %}.</p>
+  {% endif %}
 </div>
 <button class="btn" id="yes">{{ c.yes }} →</button>
 <p class="err center" id="err"></p>
@@ -68,7 +78,7 @@
 
   function post(accept) {
     return fetch('/api/oto/' + STEP + '/' + LEAD, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ accept: accept }) }).then(function (r) { return r.json(); });
+      body: JSON.stringify({ accept: accept, payment: {{ payment|tojson }} }) }).then(function (r) { return r.json(); });
   }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 

@@ -3,7 +3,7 @@
 {% block robots %}noindex,nofollow{% endblock %}
 {% set t = lead.access_token %}
 {% block body %}
-<span class="badge">Día {{ today }} de 90</span>
+<span class="badge">Día {{ today }} de 90{% if locked %} · tienes abiertos {{ total }}{% endif %}</span>
 <h1>Hoy: {{ days[today-1].titulo }}</h1>
 <p class="muted">{{ days[today-1].lectura }} · {{ lead.minutes or 10 }} min</p>
 <a class="btn" href="{{ url_for('dia', token=t, n=today) }}">Leer el día {{ today }} →</a>
@@ -12,14 +12,44 @@
   <h2 style="margin-top:0">Todos los días</h2>
   <div class="days">
     {% for d in days %}
-    <a href="{{ url_for('dia', token=t, n=d.d) }}" class="{{ 'today' if d.d == today else ('past' if d.d < today else '') }}">{{ d.d }}</a>
+    {% if d.d <= total %}<a href="{{ url_for('dia', token=t, n=d.d) }}" class="{{ 'today' if d.d == today else ('past' if d.d < today else '') }}">{{ d.d }}</a>
+    {% else %}<a href="{{ url_for('comprar', token=t, key='plan_resto') }}" class="lock" title="Día {{ d.d }}: {{ d.titulo }}">🔒</a>{% endif %}
     {% endfor %}
   </div>
   <p class="small muted" style="margin-top:12px">¿Te atrasaste? No pasa nada: puedes leer cualquier día cuando quieras.</p>
+  {% if locked %}
+  <a class="btn secondary" href="{{ url_for('descargar_pdf', token=t, key='plan30') }}">Descargar mis 30 días en PDF</a>
+  {% else %}
   <a class="btn secondary" href="{{ url_for('descargar_pdf', token=t, key='plan90') }}">Descargar el plan completo en PDF</a>
+  {% endif %}
 </div>
 
-{% set extras = lead.product_keys|reject('equalto', 'plan90')|list %}
+{% if locked and cfg.whop_plan_id('plan_resto') %}
+<div class="card unlock">
+  <span class="badge">Días 31 a 90 bloqueados</span>
+  <h2 style="margin-top:8px">La historia sigue: {{ days[30].titulo }}, David, los profetas, Jesús</h2>
+  <p>Tienes los primeros 30 días. Faltan 60: la tierra prometida, los reyes, el exilio, los evangelios y el Apocalipsis.</p>
+  <a class="btn" href="{{ url_for('comprar', token=t, key='plan_resto') }}">Abrir los 60 días que faltan · ${{ '%.0f'|format(products.plan_resto.price) }} →</a>
+</div>
+{% endif %}
+
+{% if club == 'on' %}
+<div class="card unlock">
+  <span class="badge">Club · mes {{ club_month.n }}</span>
+  <h2 style="margin-top:8px">{{ club_month.titulo }}</h2>
+  <p>{{ club_month.subtitulo }}</p>
+  <a class="btn" href="{{ url_for('club_home', token=t) }}">Abrir mi Club →</a>
+</div>
+{% elif club == 'offer' and (today >= 60 or not locked and today >= 45) %}
+<div class="card unlock">
+  <span class="badge">¿Y después del día 90?</span>
+  <h2 style="margin-top:8px">Un plan nuevo cada mes</h2>
+  <p>Cuando termines, no vuelvas a abrir la Biblia al azar. El Club abre cada mes un plan nuevo de 30 días. Este mes: «{{ club_month.titulo }}».</p>
+  <a class="btn" href="{{ url_for('comprar', token=t, key='club') }}">Quiero el Club · ${{ '%.2f'|format(products.club.price) }} al mes →</a>
+</div>
+{% endif %}
+
+{% set extras = lead.product_keys|reject('in', cfg.PLAN_KEYS + ['club'])|list %}
 {% if extras %}
 <div class="card">
   <h2 style="margin-top:0">Tus materiales</h2>
@@ -38,12 +68,16 @@
   {% for p in intro.parrafos %}<p>{{ p }}</p>{% endfor %}
 </details>
 
-{% if offers %}
+{% if offers or club == 'offer' %}
 <div class="card">
   <h3 style="margin-top:0">También te puede ayudar</h3>
+  {% if club == 'offer' %}
+  <div class="item"><b>{{ products.club.name }}</b> · ${{ '%.2f'|format(products.club.price) }} al mes<br>
+    <a href="{{ url_for('comprar', token=t, key='club') }}">Ver el Club →</a></div>
+  {% endif %}
   {% for k in offers %}
   <div class="item"><b>{{ products[k].name }}</b> · ${{ '%.0f'|format(products[k].price) }}
-    {% if cfg.whop_plan_id(k) %}<br><a href="{{ url_for('comprar', token=t, key=k) }}">Agregar</a>{% endif %}
+    {% if cfg.whop_plan_id(k) %}<br><a href="{{ url_for('comprar', token=t, key=k) }}">{{ 'Agregar con un clic' if has_card else 'Agregar' }} →</a>{% endif %}
   </div>
   {% endfor %}
 </div>

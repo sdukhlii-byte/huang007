@@ -1,0 +1,21 @@
+<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;color:#23222a;line-height:1.55">
+  <p style="color:#7a4a1f;font-weight:bold">{{ cfg.BRAND }}</p>
+  {% if n < 30 %}
+  <h2>Te quedan {{ 30 - n }} días de tu plan. Después vienen 60 más.</h2>
+  <p>Vas por el día {{ n }}. Ya pasaste por la Creación, Abraham y José.</p>
+  <p>Tu plan llega hasta el día 30, a las puertas de la tierra prometida. La historia sigue: Josué, David, los profetas, Jesús y el Apocalipsis.</p>
+  {% elif n == 30 %}
+  <h2>Hoy terminas tus 30 días.</h2>
+  <p>Leíste, entendiéndolo, lo que mucha gente deja a medias. Eso no es poco.</p>
+  <p>Mañana el plan sigue con «{{ nxt.titulo }}». Si no abres el resto, te quedas ahí.</p>
+  {% else %}
+  <h2>Tu plan sigue abierto en el día 31.</h2>
+  <p>Te quedaste en «{{ nxt.titulo }}». Faltan 60 días para llegar al final de la Biblia.</p>
+  <p>No pierdas el hábito que ya construiste.</p>
+  {% endif %}
+  <p><b>Días 31 a 90: ${{ '%.0f'|format(product.price) }}, pago único.</b> Se abren al instante en tu misma área.</p>
+  <p style="text-align:center;margin:26px 0">
+    <a href="{{ cfg.BASE_URL }}/mi-plan/{{ lead.access_token }}/comprar/plan_resto" style="background:#7a4a1f;color:#fff;padding:14px 24px;border-radius:10px;text-decoration:none;font-weight:bold">Abrir los días 31 a 90</a>
+  </p>
+  <p style="font-size:12px;color:#888">Recibes este correo porque compraste los primeros 30 días del Plan Bíblico de {{ cfg.BRAND }}. ¿Dudas? {{ cfg.SUPPORT_EMAIL }}</p>
+</div>

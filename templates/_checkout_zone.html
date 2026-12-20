@@ -1,0 +1,29 @@
+<div id="checkout-zone" style="display:none">
+  <h2>Completa tu pedido</h2>
+  <label class="bump"><input type="checkbox" data-key="parabolas">
+    <span><b>Sí, agrega «{{ products.parabolas.name }}» por solo ${{ '%.0f'|format(products.parabolas.price) }}</b>
+    <span class="small muted">El sembrador. Los talentos. Las diez vírgenes. Conoces las historias; aquí está qué quiso decir Jesús en cada una y cómo vivirla hoy.{% if cfg.SHOW_COMPARE_AT %} Normalmente ${{ '%.0f'|format(products.parabolas.compare_at) }}.{% endif %}</span></span></label>
+  <label class="bump"><input type="checkbox" data-key="oraciones">
+    <span><b>Agrega «{{ products.oraciones.name }}» por ${{ '%.0f'|format(products.oraciones.price) }}</b>
+    <span class="small muted">Para las mañanas en que no sabes qué decirle a Dios: una oración breve con su versículo, para cada día del año.</span></span></label>
+  {% if plans.club %}
+  <label class="bump club"><input type="checkbox" id="club-check" data-club="1"{% if lead.answers.get('club') == 'si' %} checked{% endif %}>
+    <span><b>Agrega el Club: un plan nuevo de 30 días cada mes · ${{ '%.2f'|format(products.club.price) }} al mes</b>
+    <span class="small muted">Este mes: «Salmos: 30 días para aprender a orar». Cada mes se abre uno nuevo en tu área. Se cobra ${{ '%.2f'|format(products.club.price) }} hoy, aparte de tu pedido, y luego cada mes a la misma tarjeta. Lo cancelas cuando quieras desde tu área, con un clic.</span></span></label>
+  {% endif %}
+  <p class="small muted" id="total"></p>
+  {% if not plans[front] %}
+  <div class="card" style="border-color:#b33a2c">Falta configurar <code>WHOP_PLAN_{{ front|upper }}</code>. El checkout aparecerá aquí.</div>
+  {% endif %}
+  {% if cfg.WHOP_CHECKOUT_MODE == 'elements' %}
+  <div id="pay-form">
+    <div id="pay-el"></div>
+    <p class="small muted pay-note">Tu tarjeta queda guardada de forma segura con nuestro procesador de pagos para que, si eliges algún extra después de esta compra, no tengas que escribirla otra vez. Nunca se te cobra nada sin que tú lo confirmes.</p>
+    <p class="pay-err" id="pay-err" role="alert"></p>
+    <button class="btn" id="pay-btn" disabled>Pagar <span id="pay-total"></span> y abrir mi plan →</button>
+    <div id="pay-brand"></div>
+    <p class="small muted" style="text-align:center">Pago único · Garantía de {{ cfg.GUARANTEE_DAYS }} días</p>
+  </div>
+  {% endif %}
+  <div id="whop-checkout"></div>
+</div>

@@ -5,7 +5,7 @@ Producción (Railway): gunicorn app:app
 import json
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from flask import Flask, abort, jsonify, redirect, render_template, request, send_file, url_for
 
@@ -21,7 +21,7 @@ app.config["SECRET_KEY"] = config.SECRET_KEY
 init_db()
 
 CORRECT = {"q_libros": {"evangelico": "66", "catolico": "73"}, "q_cartas": "pablo", "q_mar": "exodo"}
-OTO_STEPS = ("1", "1d", "2")
+OTO_STEPS = ("1", "1d", "2", "3")
 
 
 @app.teardown_appcontext
@@ -72,7 +72,7 @@ def score_answers(answers, canon):
 
 def oto_products(lead):
     oto1, downsell = config.GOAL_TO_OTO1.get(lead.goal or "acercarme", ("ninos", "ninos_lite"))
-    return {"1": oto1, "1d": downsell, "2": "audio"}
+    return {"1": oto1, "1d": downsell, "2": "audio", "3": config.CLUB}
 
 
 def next_oto_url(lead, step, accepted):
@@ -80,7 +80,44 @@ def next_oto_url(lead, step, accepted):
         return url_for("oto", step="2" if accepted else "1d", lead_id=lead.id)
     if step == "1d":
         return url_for("oto", step="2", lead_id=lead.id)
+    if step == "2" and club_enabled() and not lead.owns(config.CLUB) and not club_requested(lead):
+        return url_for("oto", step="3", lead_id=lead.id)
     return url_for("gracias", lead_id=lead.id)
+
+
+def club_enabled():
+    return bool(config.whop_plan_id(config.CLUB))
+
+
+def club_requested(lead):
+    """True si ya se intentó activar el Club para esta persona (para no ofrecerlo ni cobrarlo dos veces)."""
+    return Session().query(FunnelEvent).filter_by(lead_id=lead.id, step="club_charge").first() is not None
+
+
+def club_membership_id(lead):
+    ev = (Session().query(FunnelEvent).filter_by(lead_id=lead.id, step="club_membership")
+          .order_by(FunnelEvent.id.desc()).first())
+    return (json.loads(ev.data_json or "{}").get("membership_id") if ev else None)
+
+
+def start_club(lead):
+    """Activa el Club con la tarjeta guardada cuando la persona lo marcó en el quiz o en el checkout.
+    Si no hay tarjeta guardada o el banco pide autenticación, queda la oferta en su área."""
+    if not club_enabled() or lead.owns(config.CLUB) or club_requested(lead):
+        return
+    db = Session()
+    db.refresh(lead)
+    if not (config.WHOP_ONE_CLICK and lead.whop_member_id and lead.whop_payment_method_id):
+        track(lead.id, "club_charge", result="no_card")
+        return
+    res = whop.charge_saved_method(
+        member_id=lead.whop_member_id, payment_method_id=lead.whop_payment_method_id,
+        plan_id=config.whop_plan_id(config.CLUB),
+        return_url=f"{config.BASE_URL}{url_for('comprar_retorno', token=lead.access_token, key=config.CLUB)}",
+        metadata={"lead_id": lead.id, "kind": "upsell", "items": config.CLUB, "step": "checkout_optin"})
+    track(lead.id, "club_charge", result=res.get("status"), payment_id=res.get("payment_id"))
+    if res.get("status") == "paid":
+        grant(lead, [config.CLUB])
 
 
 def grant(lead, keys):
@@ -90,6 +127,52 @@ def grant(lead, keys):
         if key in config.PRODUCTS and key not in have:
             s.add(Entitlement(lead_id=lead.id, product_key=key))
     s.commit()
+
+
+def downsell_deadline(lead, start=False):
+    """Fecha en que vence la oferta de 30 días para esta persona: DOWNSELL_HOURS desde su primera visita.
+    Con start=True registra esa primera visita. Devuelve None si aún no la ha visto."""
+    s = Session()
+    first = (s.query(FunnelEvent).filter_by(lead_id=lead.id, step="ds_view")
+             .order_by(FunnelEvent.created_at.asc()).first())
+    if not first:
+        if not start:
+            return None
+        track(lead.id, "ds_view")
+        first = (s.query(FunnelEvent).filter_by(lead_id=lead.id, step="ds_view")
+                 .order_by(FunnelEvent.created_at.asc()).first())
+    t = first.created_at
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=timezone.utc)
+    return t + timedelta(hours=config.DOWNSELL_HOURS)
+
+
+def downsell_open(lead):
+    dl = downsell_deadline(lead)
+    return dl is None or datetime.now(timezone.utc) < dl
+
+
+def client_ip():
+    return request.headers.get("X-Forwarded-For", request.remote_addr or "").split(",")[0].strip() or None
+
+
+def one_click(lead, key, return_url, extra=None):
+    """Cobra un producto con la tarjeta guardada. Devuelve el dict de whop.charge_saved_method o None
+    si no hay tarjeta guardada."""
+    db = Session()
+    db.refresh(lead)
+    if config.WHOP_ONE_CLICK and not lead.whop_payment_method_id:
+        front = db.query(Order).filter_by(lead_id=lead.id, kind="front").order_by(Order.id.desc()).first()
+        if front:
+            sync_payment(lead, front.whop_payment_id)
+            db.refresh(lead)
+    if not (config.WHOP_ONE_CLICK and lead.whop_member_id and lead.whop_payment_method_id):
+        return None
+    meta = {"lead_id": lead.id, "kind": "upsell", "items": key}
+    meta.update(extra or {})
+    return whop.charge_saved_method(
+        member_id=lead.whop_member_id, payment_method_id=lead.whop_payment_method_id,
+        plan_id=config.whop_plan_id(key), return_url=return_url, metadata=meta, ip=client_ip())
 
 
 def day_number(lead):
@@ -123,6 +206,8 @@ def api_lead():
         return jsonify({"error": "email"}), 400
     canon = "catolico" if answers.get("tradicion") == "catolico" else "evangelico"
     score, level = score_answers(answers, canon)
+    if data.get("club_optin") and club_enabled():
+        answers["club"] = "si"  # lo marcó junto al correo: sale marcado en el checkout
     try:
         minutes = int(answers.get("minutos") or 10)
     except ValueError:
@@ -155,10 +240,29 @@ def resultado(lead_id):
     if lead.is_buyer:
         return redirect(url_for("mi_plan", token=lead.access_token))
     days = content.plan(lead.canon)
-    plans = {k: config.whop_plan_id(k) for k in ["plan90", *config.BUMPS]}
+    plans = {k: config.whop_plan_id(k) for k in [*config.FRONTS, *config.BUMPS, config.CLUB]}
     track(lead.id, "offer_view")
     return render_template("resultado.html", lead=lead, preview=days[:5], plans=plans,
                            testimonios=content.testimonios(), error=request.args.get("error"))
+
+
+@app.get("/oferta/<lead_id>")
+def oferta(lead_id):
+    """Downsell del frente para quien no compró el plan completo: los primeros 30 días por menos.
+    La oferta vence DOWNSELL_HOURS después de la primera visita; luego vuelve a la oferta completa."""
+    lead = get_lead(lead_id)
+    if lead.is_buyer:
+        return redirect(url_for("mi_plan", token=lead.access_token))
+    if not config.whop_plan_id("plan30"):
+        return redirect(url_for("resultado", lead_id=lead.id))
+    deadline = downsell_deadline(lead, start=True)
+    if datetime.now(timezone.utc) >= deadline:
+        track(lead.id, "ds_expired")
+        return redirect(url_for("resultado", lead_id=lead.id))
+    days = content.plan(lead.canon)
+    plans = {k: config.whop_plan_id(k) for k in [*config.FRONTS, *config.BUMPS, config.CLUB]}
+    return render_template("oferta.html", lead=lead, preview=days[:config.DOWNSELL_DAYS], plans=plans,
+                           deadline=deadline, error=request.args.get("error"))
 
 
 @app.post("/api/checkout-started/<lead_id>")
@@ -177,6 +281,55 @@ def checkout_started(lead_id):
     return jsonify({"ok": True})
 
 
+@app.post("/api/pagar/<lead_id>")
+def api_pagar(lead_id):
+    """Cobro del frente con payment elements. El navegador envía el confirmation token (ctok_) y los
+    productos elegidos; el servidor crea el pago en Whop. La tarjeta queda guardada para los upsells."""
+    lead = get_lead(lead_id)
+    data = request.get_json(force=True, silent=True) or {}
+    front = data.get("front") if data.get("front") in config.FRONTS else "plan90"
+    if front == "plan30" and not downsell_open(lead):
+        return jsonify({"ok": False, "error": "expired"}), 410
+    keys = [front] + [k for k in config.BUMPS if k in (data.get("items") or [])]
+    plan_ids = [config.whop_plan_id(k) for k in keys]
+    if not all(plan_ids):
+        return jsonify({"ok": False, "error": "not_configured"}), 400
+    res = whop.create_front_payment(
+        confirmation_token=data.get("confirmation_token"), email=lead.email, plan_ids=plan_ids,
+        return_url=f"{config.BASE_URL}{url_for('pago_retorno', lead_id=lead.id)}",
+        metadata={"lead_id": lead.id, "kind": "front", "items": ",".join(keys),
+                  "club": "1" if (data.get("club") and club_enabled()) else "0"},
+    )
+    track(lead.id, "pay_attempt", items=keys, ok=res.get("ok"), error=res.get("error"), club=bool(data.get("club")))
+    if not res.get("ok"):
+        return jsonify({"ok": False, "error": res.get("error")}), 402
+    return jsonify({"ok": True, "payment_id": res["payment_id"], "client_secret": res["client_secret"],
+                    "value": sum(config.PRODUCTS[k]["price"] for k in keys), "items": keys})
+
+
+def sync_payment(lead, payment_id):
+    """Lee el pago en Whop al volver del checkout: guarda member_id y la tarjeta (payt_) sin esperar al
+    webhook y, si ya está pagado, entrega el pedido. Devuelve el estado o None."""
+    if not (payment_id and payment_id.startswith("pay_")):
+        return None
+    pay = whop.get_payment(payment_id)
+    if not pay:
+        return None
+    if str((pay.get("metadata") or {}).get("lead_id") or "") != str(lead.id):
+        log.warning("Pago %s no pertenece al lead %s", payment_id, lead.id)
+        return None
+    p = whop.parse_payment({"data": pay})
+    s = Session()
+    if p["member_id"]:
+        lead.whop_member_id = p["member_id"]
+    if p["payment_method_id"]:
+        lead.whop_payment_method_id = p["payment_method_id"]
+    s.commit()
+    if p["status"] in whop.PAID or (pay.get("substatus") or "").lower() == "succeeded":
+        fulfil_payment(p)
+    return p["status"]
+
+
 @app.get("/pago/retorno/<lead_id>")
 def pago_retorno(lead_id):
     """returnUrl de Whop: añade ?payment=pay_...&status=succeeded|failed|canceled"""
@@ -184,7 +337,9 @@ def pago_retorno(lead_id):
     status = request.args.get("status", "")
     if status in ("failed", "canceled"):
         return redirect(url_for("resultado", lead_id=lead.id, error="pago"))
-    return redirect(url_for("oto", step="1", lead_id=lead.id, payment=request.args.get("payment", "")))
+    payment = request.args.get("payment", "")
+    sync_payment(lead, payment)
+    return redirect(url_for("oto", step="1", lead_id=lead.id, payment=payment))
 
 
 @app.get("/oto/<step>/<lead_id>")
@@ -214,15 +369,11 @@ def api_oto(step, lead_id):
     if lead.owns(key):
         return jsonify({"next": next_oto_url(lead, step, accepted=True)})
     track(lead.id, f"oto_{step}_accept", product=key)
-    s = Session()
-    s.refresh(lead)
-    if config.WHOP_ONE_CLICK and lead.whop_member_id and lead.whop_payment_method_id:
-        res = whop.charge_saved_method(
-            member_id=lead.whop_member_id, payment_method_id=lead.whop_payment_method_id,
-            plan_id=config.whop_plan_id(key),
-            return_url=f"{config.BASE_URL}{url_for('oto_retorno', step=step, lead_id=lead.id)}",
-            metadata={"lead_id": lead.id, "kind": "upsell", "items": key, "step": step},
-        )
+    if data.get("payment") and not lead.whop_payment_method_id:
+        sync_payment(lead, data.get("payment"))  # el webhook puede venir con retraso
+    res = one_click(lead, key, f"{config.BASE_URL}{url_for('oto_retorno', step=step, lead_id=lead.id)}",
+                    extra={"step": step})
+    if res:
         if res["status"] in ("paid", "pending"):
             # El webhook payment.succeeded confirma y entrega; se da acceso ya para no frenar el flujo
             # si el cobro está pagado.
@@ -232,6 +383,7 @@ def api_oto(step, lead_id):
         if res["status"] == "action":
             return jsonify({"redirect": res["url"]})
         log.info("One-click falló (%s); se usa checkout embebido", res.get("error"))
+    Session().refresh(lead)
     # Sin tarjeta guardada todavía (webhook en camino) o one-click no disponible: checkout embebido
     return jsonify({"fallback": True, "plan_id": config.whop_plan_id(key), "has_member": bool(lead.whop_member_id)})
 
@@ -275,6 +427,8 @@ def whop_webhook():
         fulfil_payment(whop.parse_payment(event))
     elif "refund" in etype:
         handle_refund(event)
+    elif etype.startswith("membership."):
+        handle_membership(event)
     return "ok", 200
 
 
@@ -293,7 +447,7 @@ def fulfil_payment(p):
     keys = [k for k in (config.plan_key_by_whop_id(pid) for pid in p["plan_ids"]) if k]
     if not keys:
         keys = [k for k in (meta.get("items") or "").split(",") if k in config.PRODUCTS]
-    kind = "front" if "plan90" in keys else "upsell"
+    kind = "front" if any(k in config.FRONTS for k in keys) else "upsell"
     s.add(Order(lead_id=lead.id, whop_payment_id=p["payment_id"], kind=kind,
                 product_keys_json=json.dumps(keys), amount=p["amount"], currency=p["currency"]))
     if p["member_id"]:
@@ -306,6 +460,19 @@ def fulfil_payment(p):
     grant(lead, keys)
     s.refresh(lead)
     track(lead.id, f"paid_{kind}", items=keys, amount=p["amount"])
+    if config.CLUB in keys:
+        if p.get("membership_id"):
+            track(lead.id, "club_membership", membership_id=p["membership_id"], payment_id=p["payment_id"])
+        first_club = s.query(Order).filter(Order.lead_id == lead.id,
+                                           Order.product_keys_json.like('%"club"%')).count() == 1
+        if first_club:
+            mailer.send(lead.email, "Bienvenida al Club: tu plan de este mes ya está abierto",
+                        render_template("email/club.html", lead=lead, month=content.club_months()[0],
+                                        product=config.PRODUCTS[config.CLUB]))
+            meta_capi.send_event("Subscribe", event_id=f"sub_{p['payment_id']}", lead=lead, value=p["amount"],
+                                 custom={"content_ids": [config.CLUB]})
+    if kind == "front" and str(meta.get("club") or "") == "1":
+        start_club(lead)
 
     tags = ["comprador"] + [f"compro_{k}" for k in keys]
     mailchimp.upsert_lead(lead, tags=tags)
@@ -317,6 +484,39 @@ def fulfil_payment(p):
     else:
         meta_capi.send_event("UpsellPurchase", event_id=p["payment_id"], lead=lead, value=p["amount"],
                              custom={"content_ids": keys})
+
+
+def handle_membership(event):
+    """Suscripción del Club: quita el acceso cuando Whop la da por terminada (cancelada, vencida o impaga)."""
+    data = event.get("data") or {}
+    variant = data.get("variant_id") or data.get("plan_id") or (data.get("plan") or {}).get("id")
+    if variant != config.whop_plan_id(config.CLUB):
+        return
+    mem_id, status = data.get("id"), (data.get("status") or "").lower()
+    s = Session()
+    lead = None
+    lead_id = (data.get("metadata") or {}).get("lead_id")
+    if lead_id:
+        lead = s.get(Lead, lead_id)
+    if lead is None and mem_id:
+        ev = s.query(FunnelEvent).filter(FunnelEvent.step == "club_membership",
+                                         FunnelEvent.data_json.like(f'%"{mem_id}"%')).first()
+        lead = s.get(Lead, ev.lead_id) if ev else None
+    if lead is None and data.get("member_id"):
+        lead = s.query(Lead).filter_by(whop_member_id=data["member_id"]).first()
+    if lead is None:
+        log.info("Membresía sin lead local: %s", mem_id)
+        return
+    if mem_id and club_membership_id(lead) != mem_id:
+        track(lead.id, "club_membership", membership_id=mem_id)
+    ended = status in {"canceled", "expired", "past_due", "unresolved", "completed"} or event.get("type", "").endswith("deactivated")
+    if ended:
+        s.query(Entitlement).filter_by(lead_id=lead.id, product_key=config.CLUB).delete()
+        s.commit()
+        mailchimp.add_tags(lead.email, ["club_baja"], remove=["compro_club"])
+        track(lead.id, "club_ended", status=status)
+    elif status in {"active", "trialing", "canceling"}:
+        grant(lead, [config.CLUB])
 
 
 def handle_refund(event):
@@ -338,7 +538,9 @@ def handle_refund(event):
 
 def send_access_email(lead):
     html = render_template("email/acceso.html", lead=lead)
-    mailer.send(lead.email, "Tu Plan Bíblico de 90 días está listo 📖", html)
+    subject = ("Tu Plan Bíblico de 90 días está listo 📖" if lead.plan_days >= 90
+               else "Tus primeros 30 días del Plan Bíblico están listos 📖")
+    mailer.send(lead.email, subject, html)
 
 
 # ---------------------------------------------------------------- área del comprador
@@ -348,9 +550,73 @@ def mi_plan(token):
     lead = lead_by_token(token)
     today = day_number(lead)
     days = content.plan(lead.canon)
-    offers = [k for k in ("parabolas", "oraciones", oto_products(lead)["1"], "audio") if not lead.owns(k)]
-    return render_template("mi_plan.html", lead=lead, days=days, today=today,
-                           intro=content.intro(lead.canon), offers=offers)
+    total = lead.plan_days
+    if not total:
+        return redirect(url_for("resultado", lead_id=lead.id))
+    o1, o1d = oto_products(lead)["1"], oto_products(lead)["1d"]
+    offers = [k for k in ("parabolas", "oraciones", o1, "audio") if not lead.owns(k)]
+    if o1 in offers and lead.owns(o1d):
+        offers.remove(o1)
+    club = None
+    if lead.owns(config.CLUB):
+        club = "on"
+    elif club_enabled():
+        club = "offer"
+    return render_template("mi_plan.html", lead=lead, days=days, today=min(today, total), total=total,
+                           locked=(total < 90), intro=content.intro(lead.canon), offers=offers,
+                           has_card=bool(lead.whop_payment_method_id), club=club,
+                           club_month=(club_current_month(lead) if club == "on" else content.club_months()[0]))
+
+
+def club_current_month(lead):
+    """Mes del Club que toca: uno nuevo cada 30 días desde el primer cobro. Si aún no hay contenido
+    para ese mes, se muestra el último disponible."""
+    months = content.club_months()
+    first = (Session().query(Order).filter(Order.lead_id == lead.id, Order.product_keys_json.like('%"club"%'))
+             .order_by(Order.id.asc()).first())
+    idx = 0
+    if first and first.created_at:
+        t = first.created_at if first.created_at.tzinfo else first.created_at.replace(tzinfo=timezone.utc)
+        idx = max(0, (datetime.now(timezone.utc) - t).days // 30)
+    return months[min(idx, len(months) - 1)]
+
+
+@app.get("/mi-plan/<token>/club")
+def club_home(token):
+    lead = lead_by_token(token)
+    if not lead.owns(config.CLUB):
+        return redirect(url_for("comprar", token=token, key=config.CLUB) if club_enabled() else url_for("mi_plan", token=token))
+    cur = club_current_month(lead)
+    months = [m for m in content.club_months() if m["n"] <= cur["n"]]
+    return render_template("club.html", lead=lead, months=months, cur=cur,
+                           canceled=request.args.get("baja"), product=config.PRODUCTS[config.CLUB])
+
+
+@app.get("/mi-plan/<token>/club/<int:m>/<int:d>")
+def club_day(token, m, d):
+    lead = lead_by_token(token)
+    if not lead.owns(config.CLUB):
+        return redirect(url_for("club_home", token=token))
+    cur = club_current_month(lead)
+    month = next((x for x in content.club_months() if x["n"] == m and m <= cur["n"]), None)
+    if not month or not (1 <= d <= len(month["days"])):
+        abort(404)
+    return render_template("club_dia.html", lead=lead, month=month, d=month["days"][d - 1], n=d,
+                           total=len(month["days"]))
+
+
+@app.post("/api/club/cancelar/<token>")
+def club_cancelar(token):
+    """Baja del Club desde el área del comprador: se cancela al final del periodo ya pagado."""
+    lead = lead_by_token(token)
+    mem = club_membership_id(lead)
+    ok = whop.cancel_membership(mem) if mem else False
+    track(lead.id, "club_cancel_click", ok=ok, membership_id=mem)
+    if not ok:
+        mailer.send(config.SUPPORT_EMAIL, f"Baja del Club pendiente: {lead.email}",
+                    f"<p>{lead.email} pidió la baja del Club y no se pudo cancelar por API (membresía: {mem}). "
+                    f"Cancélala en Whop.</p>")
+    return jsonify({"ok": True, "auto": ok, "next": url_for("club_home", token=token, baja="1")})
 
 
 @app.get("/mi-plan/<token>/dia/<int:n>")
@@ -359,13 +625,21 @@ def dia(token, n):
     d = content.day(lead.canon, n)
     if not d:
         abort(404)
-    return render_template("dia.html", lead=lead, d=d, n=n, total=90, extended=(lead.minutes or 10) >= 15)
+    if n > lead.plan_days:
+        if lead.plan_days and config.whop_plan_id("plan_resto"):
+            return redirect(url_for("comprar", token=token, key="plan_resto"))
+        abort(404)
+    upsell = None
+    if lead.plan_days < 90 and n >= config.DOWNSELL_DAYS - 9 and config.whop_plan_id("plan_resto"):
+        upsell = config.PRODUCTS["plan_resto"]
+    return render_template("dia.html", lead=lead, d=d, n=n, total=90, extended=(lead.minutes or 10) >= 15,
+                           upsell=upsell, access=lead.plan_days)
 
 
 @app.get("/mi-plan/<token>/producto/<key>")
 def producto(token, key):
     lead = lead_by_token(token)
-    if key not in config.PRODUCTS or key == "plan90" or not lead.owns(key):
+    if key not in config.PRODUCTS or key in config.PLAN_KEYS or not lead.owns(key):
         abort(404)
     if key == "audio":
         return render_template("audio.html", lead=lead, days=content.plan(lead.canon),
@@ -374,20 +648,62 @@ def producto(token, key):
                            items=content.product_items(key))
 
 
+def can_buy(lead, key):
+    if key not in config.PRODUCTS or key in config.FRONTS or lead.owns(key) or not config.whop_plan_id(key):
+        return False
+    if key == "plan_resto":
+        return lead.plan_days == config.DOWNSELL_DAYS
+    return True
+
+
 @app.get("/mi-plan/<token>/comprar/<key>")
 def comprar(token, key):
-    """Venta cruzada desde el área del comprador (checkout embebido de un producto)."""
+    """Venta cruzada desde el área del comprador: un clic con la tarjeta guardada o checkout embebido."""
     lead = lead_by_token(token)
-    if key not in config.PRODUCTS or key == "plan90" or lead.owns(key) or not config.whop_plan_id(key):
+    if not can_buy(lead, key):
+        if lead.owns(key) or (key == "plan_resto" and lead.plan_days >= 90):
+            return redirect(url_for("mi_plan", token=token))
         abort(404)
+    track(lead.id, "cabinet_offer_view", product=key)
     return render_template("comprar.html", lead=lead, key=key, product=config.PRODUCTS[key],
-                           plan_id=config.whop_plan_id(key))
+                           plan_id=config.whop_plan_id(key), has_card=bool(lead.whop_payment_method_id),
+                           preview=(content.plan(lead.canon)[config.DOWNSELL_DAYS:] if key == "plan_resto" else None),
+                           error=request.args.get("error"))
+
+
+@app.post("/api/comprar/<token>/<key>")
+def api_comprar(token, key):
+    lead = lead_by_token(token)
+    if not can_buy(lead, key):
+        return jsonify({"next": url_for("mi_plan", token=token)})
+    back = f"{config.BASE_URL}{url_for('comprar_retorno', token=token, key=key)}"
+    res = one_click(lead, key, back, extra={"step": "cabinet"})
+    track(lead.id, "cabinet_buy_click", product=key, result=(res or {}).get("status", "no_card"))
+    if res:
+        if res["status"] in ("paid", "pending"):
+            if res["status"] == "paid":
+                grant(lead, [key])
+            return jsonify({"next": url_for("mi_plan", token=token), "payment_id": res.get("payment_id")})
+        if res["status"] == "action":
+            return jsonify({"redirect": res["url"]})
+    return jsonify({"fallback": True})
+
+
+@app.get("/mi-plan/<token>/comprar-retorno/<key>")
+def comprar_retorno(token, key):
+    lead = lead_by_token(token)
+    if request.args.get("status", "succeeded") in ("failed", "canceled"):
+        return redirect(url_for("comprar", token=token, key=key, error="pago"))
+    sync_payment(lead, request.args.get("payment", ""))
+    return redirect(url_for("mi_plan", token=token))
 
 
 @app.get("/mi-plan/<token>/pdf/<key>")
 def descargar_pdf(token, key):
     lead = lead_by_token(token)
-    if key not in config.PRODUCTS or not lead.owns(key) or key == "audio":
+    if key == "plan90" and lead.plan_days >= 90:
+        pass  # plan completo, también si llegó por plan30 + plan_resto
+    elif key not in config.PRODUCTS or not lead.owns(key) or key in ("audio", "plan_resto", config.CLUB):
         abort(404)
     path = pdf.build(key, lead.canon)
     return send_file(path, as_attachment=True, download_name=path.name, mimetype="application/pdf")
@@ -395,18 +711,38 @@ def descargar_pdf(token, key):
 
 # ---------------------------------------------------------------- cron: lectura diaria por correo
 
+# Quien compró solo 30 días recibe la oferta de los días 31-90 antes y después de terminar.
+UNLOCK_MAIL_DAYS = (22, 27, 30, 31, 34, 40)
+UNLOCK_SUBJECTS = {
+    22: "Te quedan 8 días… y 60 más si quieres",
+    27: "Lo que viene después del día 30",
+    30: "Hoy terminas tus 30 días. ¿Seguimos?",
+    31: "El día 31 te está esperando",
+    34: "Te quedaste en el desierto con Israel",
+    40: "Último aviso: tu plan sigue abierto en el día 31",
+}
+
 @app.get("/cron/daily")
 def cron_daily():
     if request.args.get("token") != config.CRON_TOKEN:
         abort(403)
     s = Session()
-    sent = 0
+    sent = unlock = 0
     buyers = s.query(Lead).filter(Lead.plan_started_at.isnot(None)).all()
     for lead in buyers:
-        if not lead.owns("plan90"):
+        total = lead.plan_days
+        if not total:
             continue
         n = day_number(lead)
-        if n <= (lead.last_daily_sent or 0) or n > 90:
+        if total < 90 and n in UNLOCK_MAIL_DAYS and config.whop_plan_id("plan_resto"):
+            step = f"unlock_mail_{n}"
+            if not s.query(FunnelEvent).filter_by(lead_id=lead.id, step=step).first():
+                html = render_template("email/desbloquear.html", lead=lead, n=n,
+                                       product=config.PRODUCTS["plan_resto"], nxt=content.day(lead.canon, 31))
+                if mailer.send(lead.email, UNLOCK_SUBJECTS.get(n, "Tu plan continúa en el día 31"), html):
+                    track(lead.id, step)
+                    unlock += 1
+        if n <= (lead.last_daily_sent or 0) or n > total:
             continue
         d = content.day(lead.canon, n)
         html = render_template("email/diario.html", lead=lead, d=d, n=n)
@@ -414,7 +750,7 @@ def cron_daily():
             lead.last_daily_sent = n
             sent += 1
     s.commit()
-    return jsonify({"sent": sent})
+    return jsonify({"sent": sent, "unlock": unlock})
 
 
 # ---------------------------------------------------------------- legales y salud

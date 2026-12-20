@@ -163,7 +163,7 @@ Febrero: Levítico.
 
 Marzo: la Biblia vuelve al estante.
 
-Si ese es tu ciclo, no eres el único.
+Si ese es tu ciclo, le pasa a muchísima gente.
 
 Y no es falta de voluntad.
 

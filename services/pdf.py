@@ -88,7 +88,7 @@ class Doc(FPDF):
         self.ln(2)
 
 
-def _plan(pdf, canon):
+def _plan(pdf, canon, limit=90):
     intro = content.intro(canon)
     pdf.cover("Toda la historia de la Biblia, en orden, en 90 días",
               "Lee cada día la lectura indicada en tu Biblia. "
@@ -98,7 +98,7 @@ def _plan(pdf, canon):
     pdf.h1(intro["titulo"])
     for p in intro["parrafos"]:
         pdf.para(p)
-    for d in content.plan(canon):
+    for d in content.plan(canon)[:limit]:
         pdf.add_page()
         pdf.label(f"Día {d['d']} de 90 · {d['etapa']}")
         pdf.h1(d["titulo"])
@@ -170,7 +170,7 @@ def _estudios(pdf, items, title):
 
 def _historias(pdf, items):
     pdf.cover("Historias de la Biblia para leer con tus hijos",
-              "Para niños de 4 a 10 años. Lee la historia en voz alta y luego hagan juntos la actividad.")
+              "Para niños de 4 a 10 años. Lean la historia en voz alta y después hagan juntos la actividad.")
     for i, it in enumerate(items, 1):
         pdf.add_page() if i % 2 == 1 else pdf.ln(6)
         pdf.label(f"Historia {i} · {it['ref']}")
@@ -188,13 +188,15 @@ def build(key, canon="evangelico"):
     """Genera (o reutiliza) el PDF del producto y devuelve la ruta."""
     CACHE.mkdir(parents=True, exist_ok=True)
     name = config.PRODUCTS[key]["name"]
-    suffix = f"-{canon}" if key == "plan90" else ""
+    suffix = f"-{canon}" if key in ("plan90", "plan30") else ""
     path = CACHE / f"{key}{suffix}.pdf"
     if path.exists():
         return path
     pdf = Doc(name)
     if key == "plan90":
         _plan(pdf, canon)
+    elif key == "plan30":
+        _plan(pdf, canon, limit=config.DOWNSELL_DAYS)
     elif key == "parabolas":
         _parabolas(pdf, content.parabolas())
     elif key == "oraciones":

@@ -39,6 +39,7 @@ def upsert_lead(lead, tags=None):
         "OBJETIVO": lead.goal or "",
         "MINUTOS": str(lead.minutes or ""),
         "PLANURL": f"{config.BASE_URL}/resultado/{lead.id}",
+        "OFERTA": f"{config.BASE_URL}/oferta/{lead.id}",
         "ACCESO": f"{config.BASE_URL}/mi-plan/{lead.access_token}",
     }
     if lead.whatsapp:

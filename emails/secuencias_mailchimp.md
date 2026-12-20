@@ -2,7 +2,7 @@
 
 La app etiqueta a cada contacto automáticamente. Con estas etiquetas se construyen los journeys en
 Mailchimp (Automations → Customer Journeys). Merge tags disponibles:
-`*|PLANURL|*` (página de oferta de esa persona), `*|ACCESO|*` (área del comprador), `*|NIVEL|*`,
+`*|PLANURL|*` (página de oferta de esa persona), `*|OFERTA|*` (oferta de entrada: primeros 30 días por $7; el plazo de 48 horas de cada persona empieza cuando abre el enlace), `*|ACCESO|*` (área del comprador), `*|NIVEL|*`,
 `*|OBJETIVO|*`, `*|MINUTOS|*`, `*|CANON|*`.
 
 | Etiqueta | Cuándo la pone la app |
@@ -11,8 +11,10 @@ Mailchimp (Automations → Customer Journeys). Merge tags disponibles:
 | `canon_evangelico` / `canon_catolico` | Según la respuesta 1 del quiz |
 | `objetivo_*`, `nivel_*` | Según respuestas |
 | `checkout_iniciado` | Al pulsar «Quiero mi plan» (se quita al comprar) |
-| `comprador` | Compra del plan de 90 días |
+| `comprador` | Compra del plan de 90 días o de los primeros 30 días |
+| `compro_plan30` / `compro_plan_resto` | Compró solo 30 días / completó los días 31 a 90 |
 | `compro_<producto>` | Por cada producto comprado (parabolas, oraciones, kit_lider, ninos, kit_lider_lite, ninos_lite, audio) |
+| `compro_club` / `club_baja` | Suscripción al Club activa / terminada |
 | `reembolso` | Reembolso procesado |
 
 > El acceso al producto y la lectura diaria los envía la propia app por SMTP. Mailchimp se usa para
@@ -45,7 +47,7 @@ El equipo de Biblia Clara
 
 Hola:
 
-Si alguna vez empezaste a leer la Biblia de principio a fin y lo dejaste en Levítico, no eres el único.
+Si alguna vez empezaste a leer la Biblia de principio a fin y lo dejaste en Levítico, le pasa a muchísima gente.
 
 El problema no es la falta de fe ni de voluntad. Es que la Biblia **no está escrita en orden cronológico**: los profetas aparecen después de los reyes, los salmos de David están lejos de su historia, y es muy fácil perderse.
 
@@ -72,19 +74,58 @@ Si es el tiempo: el plan está pensado para *|MINUTOS|* minutos al día. Puedes 
 [Ver mi plan →](*|PLANURL|*)
 
 ### A4 · Día 4
-**Asunto:** Último recordatorio sobre tu plan
-**Preheader:** Después de este correo no te volveremos a insistir
+**Asunto:** ¿$15 era mucho para empezar?
+**Preheader:** Entonces empieza con 30 días por $7
 
 Hola:
 
-Este es el último correo sobre tu plan personalizado. No queremos llenar tu bandeja.
+Hiciste el test, viste tu plan y no lo pediste.
 
-Si en algún momento quieres empezar, tu plan sigue aquí:
-[Ver mi plan →](*|PLANURL|*)
+Puede que 90 días te sonaran a demasiado. O que $15 no fuera el número de esta semana.
 
-Y si no es el momento, está bien. Que Dios te bendiga en tu camino con Él.
+Así que te lo pongo más fácil: **los primeros 30 días del plan por $7.**
 
-> Después de A4: mover el contacto a la audiencia general (boletín semanal con un devocional).
+De la Creación a la salida de Egipto: Génesis, Job y el Éxodo, en orden, con la explicación de cada día. *|MINUTOS|* minutos diarios.
+
+[Quiero mis primeros 30 días →](*|OFERTA|*)
+
+Un detalle: es una oferta de entrada. Desde que abras el enlace tienes 48 horas; después la página se cierra y solo queda el plan completo.
+
+### A5 · Día 5
+**Asunto:** Lo que vas a leer en tus primeros 30 días
+**Preheader:** Día 1: la Creación. Día 30: los doce espías
+
+Hola:
+
+Esto es lo que hay dentro de los 30 días por $7:
+
+- Día 1. La Creación
+- Día 7. Job: cuando todo se pierde
+- Día 13. Isaac en el monte Moriah
+- Día 20. José perdona a sus hermanos
+- Día 25. El paso del Mar Rojo
+- Día 30. Doce espías y una decisión
+
+Cada día: qué leer, el contexto, el versículo clave, qué significa, cómo vivirlo, una pregunta y una oración.
+
+Pago único de $7. Garantía de 30 días.
+
+[Empezar hoy →](*|OFERTA|*)
+
+### A6 · Día 6
+**Asunto:** Se cierra tu oferta de $7
+**Preheader:** Último correo sobre esto
+
+Hola:
+
+Último aviso. La oferta de los primeros 30 días por $7 se cierra 48 horas después de que la abriste. Si aún no la abriste, este es el momento:
+
+[Ver mi oferta →](*|OFERTA|*)
+
+Después de esto solo queda el plan completo a $15.
+
+> Después de A6: mover el contacto a la audiencia general (boletín semanal con un devocional).
+> Cada boletín termina con el enlace *|PLANURL|* al plan completo.
 
 ---
 
@@ -115,11 +156,28 @@ Pago único de $15 y garantía de 30 días.
 
 [Terminar mi pedido →](*|PLANURL|*)
 
+### B3 · 48 horas después (si sigue sin `comprador`)
+**Asunto:** ¿Te frenó el precio?
+**Preheader:** Empieza con 30 días por $7
+
+Hola:
+
+Llegaste hasta el pago y no lo terminaste. Si fue por el precio, hay otra forma de empezar:
+
+**Los primeros 30 días del plan por $7.** De la Creación al Éxodo, con la explicación de cada día.
+
+[Empezar con 30 días →](*|OFERTA|*)
+
+La oferta dura 48 horas desde que abras el enlace.
+
 ---
 
 ## Journey C · Compradores: venta cruzada (inicio: etiqueta `comprador`)
 
 Cada paso lleva una condición: enviar solo si el contacto NO tiene la etiqueta del producto ofrecido.
+
+> Quien compró solo los 30 días recibe además, desde la propia app (no desde Mailchimp), seis correos con la
+> oferta de los días 31 a 90 por $9: los días 22, 27, 30, 31, 34 y 40 de su plan.
 
 ### C1 · Día 3 · si NO tiene `compro_parabolas`
 **Asunto:** ¿Qué quiso decir Jesús con esa parábola?
@@ -186,3 +244,46 @@ Y si el plan te está ayudando, ¿nos das permiso para compartir tu comentario (
 Gracias por dejarnos acompañarte.
 
 > Usa SOLO testimonios reales recibidos así, con permiso por escrito, en anuncios y páginas.
+
+
+---
+
+## Journey D · Club para compradores (inicio: etiqueta `comprador`; condición en cada paso: NO tiene `compro_club`)
+
+### D1 · Día 45
+**Asunto:** ¿Qué vas a leer cuando termines?
+**Preheader:** El día 91 llega antes de lo que parece
+
+Hola:
+
+Vas por la mitad de tu plan. Dentro de unas semanas llega el día 90, y después, la pregunta de siempre: ¿y ahora qué leo?
+
+Para eso está el Club: cada mes se abre en tu área un plan nuevo de 30 días, con el mismo formato. Este mes, los Salmos.
+
+$4.99 al mes. Lo cancelas cuando quieras, con un clic.
+
+[Ver el Club →](*|ACCESO|*/comprar/club)
+
+### D2 · Día 80
+**Asunto:** Te quedan 10 días
+**Preheader:** No pierdas el hábito que construiste
+
+Hola:
+
+En diez días terminas la Biblia de principio a fin. Leer cada día ya es parte de tu rutina; lo difícil fue llegar hasta aquí.
+
+No lo sueltes el día 91. Con el Club tienes un plan nuevo cada mes.
+
+[Quiero seguir →](*|ACCESO|*/comprar/club)
+
+### D3 · Día 91
+**Asunto:** Terminaste. ¿Seguimos?
+**Preheader:** Tu siguiente plan: los Salmos
+
+Hola:
+
+Noventa días. Lo lograste.
+
+Mañana no tienes lectura… a menos que quieras. El plan de este mes en el Club: «Salmos: 30 días para aprender a orar».
+
+[Empezar mañana →](*|ACCESO|*/comprar/club)

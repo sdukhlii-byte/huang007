@@ -138,3 +138,22 @@ details.faq summary { padding: 10px 0; list-style: none; position: relative; pad
 details.faq summary::after { content: "+"; position: absolute; right: 4px; top: 8px; font-size: 1.3rem; color: var(--accent); }
 details.faq[open] summary::after { content: "–"; }
 @media (min-width: 600px) { .letter { font-size: 1.16rem; } .letter h1 { font-size: 2rem; } }
+
+/* Formulario de pago propio (payment elements) */
+#pay-form{margin-top:14px}
+#pay-el{min-height:120px;margin-bottom:10px}
+#pay-brand{margin:10px 0 4px}
+.pay-note{margin:8px 0 12px;line-height:1.45}
+.pay-err{color:#b33a2c;font-weight:600;margin:0 0 10px;min-height:1px}
+#pay-btn{width:100%}
+#pay-btn:disabled{opacity:.55;cursor:not-allowed}
+
+/* Downsell del frente y desbloqueo */
+.deadline{background:#7a1f1f;color:#fff;text-align:center;padding:10px 12px;border-radius:10px;margin-bottom:14px;font-size:.98rem}
+.deadline b{font-variant-numeric:tabular-nums;letter-spacing:.03em}
+.days a.lock{opacity:.55;background:#f1ece4;text-decoration:none}
+.card.unlock{border-color:#7a4a1f;background:#fffaf2}
+
+/* Club */
+.bump.club{border-style:solid}
+.linklike{background:none;border:0;color:#8a8275;text-decoration:underline;font-size:.9rem;cursor:pointer;padding:8px}

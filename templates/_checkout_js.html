@@ -1,0 +1,137 @@
+<script src="https://cdn.whop.com/elements/amber/elements.js" data-whop-elements></script>
+<script>
+(function () {
+  var LEAD = {{ lead.id|tojson }};
+  var PLANS = {{ plans|tojson }};
+  var FRONT = {{ front|tojson }};
+  var PRICES = {plan90: {{ products.plan90.price }}, plan30: {{ products.plan30.price }}, parabolas: {{ products.parabolas.price }}, oraciones: {{ products.oraciones.price }}};
+  var RETURN = {{ (cfg.BASE_URL ~ url_for('pago_retorno', lead_id=lead.id))|tojson }};
+  var handle = null, started = false;
+  var zone = document.getElementById('checkout-zone'), sticky = document.getElementById('sticky');
+
+  function selected() {
+    var keys = [FRONT];
+    document.querySelectorAll('.bump input[data-key]:checked').forEach(function (c) { keys.push(c.getAttribute('data-key')); });
+    return keys.filter(function (k) { return PLANS[k]; });
+  }
+  function total(keys) { return keys.reduce(function (s, k) { return s + PRICES[k]; }, 0); }
+
+  var MODE = {{ cfg.WHOP_CHECKOUT_MODE|tojson }}, ACCOUNT = {{ cfg.WHOP_ACCOUNT_ID|tojson }};
+  var EMAIL = {{ lead.email|tojson }}, ENV = {{ cfg.WHOP_ENVIRONMENT|tojson }};
+  var whopEl = null, payments = null, ready = false, paying = false;
+  var payBtn = document.getElementById('pay-btn'), payErr = document.getElementById('pay-err');
+  function cents(keys) { return Math.round(total(keys) * 100); }
+  var CLUB_PRICE = {{ products.club.price }};
+  function wantsClub() { var c = document.getElementById('club-check'); return !!(c && c.checked); }
+  function showTotal(keys) {
+    var t = '$' + total(keys).toFixed(2);
+    document.getElementById('total').textContent = 'Total hoy: ' + t + ' USD' + (wantsClub() ? ' + Club $' + CLUB_PRICE.toFixed(2) + ' hoy y cada mes (se cobra aparte)' : '');
+    var pt = document.getElementById('pay-total'); if (pt) pt.textContent = t;
+  }
+
+  // ---- Modo "elements": formulario propio; la tarjeta queda guardada para los extras en un clic
+  function mountElements() {
+    var keys = selected();
+    showTotal(keys);
+    if (!PLANS[FRONT] || !window.WhopElements || !ACCOUNT) { fallbackEmbed(); return; }
+    if (payments) { try { payments.update({ amount: cents(keys) }); } catch (e) {} return; }
+    try {
+      whopEl = window.WhopElements({ locale: 'es', environment: ENV });
+      payments = whopEl.payments.create({
+        accountId: ACCOUNT, currency: 'usd', amount: cents(keys),
+        setupFutureUsage: 'off_session', returnUrl: RETURN, locale: 'es'
+      });
+      payments.create('payment', {
+        onChange: function (e) { ready = !!(e && e.complete); payBtn.disabled = !ready || paying; },
+        onError: function (e) { console.warn('Whop payment element', e); }
+      }).mount('#pay-el');
+      payments.create('branding').mount('#pay-brand');
+    } catch (e) { console.warn('Whop elements', e); fallbackEmbed(); }
+  }
+  function fallbackEmbed() {  // si el formulario propio no carga, se usa el checkout embebido clásico
+    var f = document.getElementById('pay-form'); if (f) f.style.display = 'none';
+    MODE = 'embed'; mountEmbed();
+  }
+  function payFail(msg) {
+    paying = false; payBtn.disabled = !ready; payBtn.firstChild.textContent = 'Pagar ';
+    payErr.textContent = msg || 'No pudimos procesar el pago. Revisa los datos de tu tarjeta o prueba con otra.';
+  }
+  async function pay() {
+    if (paying || !ready) return;
+    var keys = selected();
+    paying = true; payBtn.disabled = true; payBtn.firstChild.textContent = 'Procesando… '; payErr.textContent = '';
+    try {
+      var tok = await payments.createConfirmationToken({ billingDetails: { email: EMAIL } });
+      var r = await fetch('/api/pagar/' + LEAD, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirmation_token: tok.confirmationToken, items: keys, front: FRONT, club: wantsClub() }) });
+      var res = await r.json();
+      if (!res.ok) { payFail(); return; }
+      var done = RETURN + '?payment=' + encodeURIComponent(res.payment_id);
+      var next = (whopEl.payments.handleNextAction || payments.handleNextAction);
+      var out = await next.call(whopEl.payments.handleNextAction ? whopEl.payments : payments,
+        { clientSecret: res.client_secret, returnUrl: RETURN });
+      if (out && out.redirected) return;  // 3DS a página completa: Whop vuelve a RETURN
+      var st = out && out.status;
+      if (st === 'succeeded' || st === 'processing' || st === 'requires_capture') {
+        px('Purchase', { value: res.value, currency: 'USD', content_ids: res.items }, res.payment_id);
+        location.href = done + '&status=succeeded';
+        return;
+      }
+      payFail(out && out.lastPaymentError && out.lastPaymentError.message);
+    } catch (e) {
+      if (e && (e.code === 'payment_request_cancelled' || e.message === 'payment_request_cancelled')) { payFail(' '); payErr.textContent = ''; return; }
+      console.warn('Whop pay', e); payFail();
+    }
+  }
+  if (payBtn) payBtn.addEventListener('click', pay);
+
+  // ---- Modo "embed": checkout embebido clásico de Whop
+  function mountEmbed() {
+    var keys = selected();
+    showTotal(keys);
+    if (!PLANS[FRONT] || !window.WhopElements) return;
+    if (handle) { try { handle.destroy(); } catch (e) {} }
+    document.getElementById('whop-checkout').innerHTML = '';
+    var opts = {
+      metadata: { lead_id: LEAD, kind: 'front', items: keys.join(','), club: wantsClub() ? '1' : '0' },
+      returnUrl: RETURN,
+      locale: 'es',
+      onComplete: function (c) {
+        if (c && c.result === 'payment') {
+          px('Purchase', { value: total(keys), currency: 'USD', content_ids: keys }, c.paymentId);
+          location.href = RETURN + '?payment=' + encodeURIComponent(c.paymentId) + '&status=succeeded';
+        }
+      }
+    };
+    if (keys.length > 1) opts.items = keys.map(function (k) { return { plan: PLANS[k], quantity: 1 }; });
+    else opts.plan = PLANS[FRONT];
+    handle = window.WhopElements().checkout.create(opts);
+    handle.create('checkout').mount('#whop-checkout');
+  }
+  function mount() { if (MODE === 'elements') mountElements(); else mountEmbed(); }
+
+  function openCheckout() {
+    zone.style.display = 'block';
+    var keys = selected();
+    if (!started) {
+      started = true;
+      var ev = uid('ic');
+      px('InitiateCheckout', { value: total(keys), currency: 'USD' }, ev);
+      fetch('/api/checkout-started/' + LEAD, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: keys, event_id: ev }) });
+      mount();
+    }
+    zone.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  document.querySelectorAll('.go-btn').forEach(function (b) { b.addEventListener('click', openCheckout); });
+  document.querySelectorAll('.bump input').forEach(function (c) { c.onchange = mount; });
+
+  // Botón fijo en móvil: aparece al pasar el primer botón y se oculta mientras se ve el checkout
+  var first = document.getElementById('go'), zoneVisible = false, pastFirst = false;
+  function sync() { if (sticky) sticky.classList.toggle('on', pastFirst && !zoneVisible); }
+  if ('IntersectionObserver' in window && first) {
+    new IntersectionObserver(function (e) { pastFirst = !e[0].isIntersecting && e[0].boundingClientRect.top < 0; sync(); }).observe(first);
+    new IntersectionObserver(function (e) { zoneVisible = e[0].isIntersecting; sync(); }).observe(zone);
+  }
+})();
+</script>

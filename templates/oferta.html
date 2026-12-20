@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Empieza con 30 días · {{ cfg.BRAND }}{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+{% set mins = lead.minutes or 10 %}
+{% set price = '%.0f'|format(products.plan30.price) %}
+{% set full = '%.0f'|format(products.plan90.price) %}
+{% block wrapclass %}has-sticky{% endblock %}
+{% block body %}
+{% if error %}<div class="card" style="border-color:#b33a2c">El pago no se completó. Puedes intentarlo de nuevo abajo.</div>{% endif %}
+<div class="deadline" id="deadline">Esta oferta se cierra en <b id="count">…</b></div>
+<div class="letter">
+<span class="badge">Solo para ti · no está en la página pública</span>
+<h1>¿${{ full }} era mucho para empezar? Empieza con los primeros 30 días por ${{ price }}.</h1>
+
+<p>Hiciste el test. Viste tu plan.</p>
+<p>Y no lo pediste.</p>
+<p>Puede que no fuera el momento. O puede que 90 días te sonaran a demasiado.</p>
+<p>Así que te lo pongo más fácil.</p>
+
+<h2>30 días. De la Creación a la salida de Egipto.</h2>
+<p>Es el primer tramo del mismo plan: Génesis, Job y el Éxodo, en orden, con la explicación de cada día.</p>
+<p>{{ mins }} minutos diarios.</p>
+<p>En un mes vas a haber leído, entendiéndolo, lo que la mayoría abandona en la tercera semana.</p>
+
+<div class="card">
+  <div class="sec-label" style="margin-top:0">Lo que vas a leer</div>
+  <ul class="fasc">
+    <li><b>Día {{ preview[0].d }}.</b> {{ preview[0].titulo }}</li>
+    <li><b>Día {{ preview[6].d }}.</b> {{ preview[6].titulo }}</li>
+    <li><b>Día {{ preview[12].d }}.</b> {{ preview[12].titulo }}</li>
+    <li><b>Día {{ preview[19].d }}.</b> {{ preview[19].titulo }}</li>
+    <li><b>Día {{ preview[24].d }}.</b> {{ preview[24].titulo }}</li>
+    <li><b>Día {{ preview[29].d }}.</b> {{ preview[29].titulo }}</li>
+  </ul>
+</div>
+
+<p>Cada día trae la lectura, el contexto, el versículo clave, qué significa, cómo vivirlo, una pregunta y una oración.</p>
+<p>Lo abres en el celular. También te llega cada mañana al correo. Y lo puedes descargar en PDF.</p>
+
+<div class="price"><span class="now">${{ price }}</span></div>
+<p class="center small muted">Pago único · {{ '%.0f'|format(products.plan30.price / 30 * 100) }} centavos de dólar por día · Garantía de {{ cfg.GUARANTEE_DAYS }} días</p>
+<button class="btn go-btn" id="go">Quiero mis primeros 30 días →<span class="sub">&nbsp;· ${{ price }}</span></button>
+
+<h2>¿Por qué se cierra?</h2>
+<p>Porque es una oferta de entrada, no el precio normal.</p>
+<p>El reloj de arriba es tuyo: empezó cuando abriste esta página y dura {{ cfg.DOWNSELL_HOURS }} horas.</p>
+<p>Cuando llegue a cero, esta página deja de existir y solo queda el plan completo de ${{ full }}.</p>
+
+<h2>¿Y después del día 30?</h2>
+<p>Si quieres seguir hasta el Apocalipsis, abres el resto del plan desde tu área. Si no, te quedas con tus 30 días para siempre.</p>
+</div>
+
+{% set front = "plan30" %}{% include "_checkout_zone.html" %}
+
+<div class="letter">
+<div class="ps">
+  <p><b>P. D.</b> Son ${{ price }}, una sola vez, por los primeros 30 días del plan. Si no te sirve, escribes a {{ cfg.SUPPORT_EMAIL }} dentro de {{ cfg.GUARANTEE_DAYS }} días y te devolvemos el dinero.</p>
+  <p><b>P. D. 2.</b> Esta oferta se cierra cuando el reloj llegue a cero. No vuelve.</p>
+</div>
+<button class="btn go-btn">Empezar hoy por ${{ price }} →</button>
+</div>
+<div class="sticky" id="sticky"><button class="btn go-btn">30 días por ${{ price }} · <span id="count2"></span></button></div>
+{% endblock %}
+{% block scripts %}
+{% set front = "plan30" %}{% include "_checkout_js.html" %}
+<script>
+(function () {
+  var end = new Date({{ deadline.isoformat()|tojson }}).getTime();
+  var back = {{ url_for('resultado', lead_id=lead.id)|tojson }};
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function tick() {
+    var ms = end - Date.now();
+    if (ms <= 0) { location.href = back; return; }
+    var h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000), s = Math.floor(ms % 60000 / 1000);
+    var t = pad(h) + ':' + pad(m) + ':' + pad(s);
+    document.getElementById('count').textContent = t;
+    var c2 = document.getElementById('count2'); if (c2) c2.textContent = t;
+  }
+  tick(); setInterval(tick, 1000);
+})();
+</script>
+{% endblock %}

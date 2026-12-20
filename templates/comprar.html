@@ -3,27 +3,64 @@
 {% block robots %}noindex,nofollow{% endblock %}
 {% block body %}
 <a href="{{ url_for('mi_plan', token=lead.access_token) }}" class="small">← Mi plan</a>
+{% if error %}<div class="card" style="border-color:#b33a2c">El pago no se completó. Puedes intentarlo de nuevo.</div>{% endif %}
 <h1>{{ product.name }}</h1>
-<div class="price">{% if cfg.SHOW_COMPARE_AT %}<span class="old">${{ '%.0f'|format(product.compare_at) }}</span>{% endif %}<span class="now">${{ '%.0f'|format(product.price) }}</span></div>
-<p class="small muted center">Pago único. Aparecerá en tu plan en cuanto se confirme el pago.</p>
+{% if preview %}
+<p>Ya recorriste de la Creación al Éxodo. Esto es lo que sigue:</p>
+<div class="card"><ul class="fasc">
+  {% for i in (0, 10, 19, 31, 42, 53, 59) %}<li><b>Día {{ preview[i].d }}.</b> {{ preview[i].titulo }}</li>{% endfor %}
+</ul></div>
+<p>60 días más, con la misma explicación diaria, hasta el último capítulo de la Biblia.</p>
+{% endif %}
+<div class="price">{% if cfg.SHOW_COMPARE_AT %}<span class="old">${{ '%.0f'|format(product.compare_at) }}</span>{% endif %}<span class="now">${{ ('%.2f' if product.recurring else '%.0f')|format(product.price) }}</span>{% if product.recurring %}<span class="small muted"> al mes</span>{% endif %}</div>
+{% if product.recurring %}
+<p>Cada mes se abre en tu área un plan nuevo de 30 días, con el mismo formato de tu plan. Este mes: «Salmos: 30 días para aprender a orar».</p>
+<p class="small muted center">Se cobra ${{ '%.2f'|format(product.price) }} hoy y luego cada mes a la misma tarjeta, hasta que lo canceles. Cancelas cuando quieras desde tu área, con un clic.</p>
+{% else %}
+<p class="small muted center">Pago único. Aparece en tu plan en cuanto se confirma el pago.</p>
+{% endif %}
+{% if has_card %}
+<button class="btn" id="one">Sí, agregarlo ahora · ${{ ('%.2f' if product.recurring else '%.0f')|format(product.price) }}{% if product.recurring %} al mes{% endif %} →</button>
+<p class="small muted center" id="one-note">Se cobra a la tarjeta que usaste en tu compra. No tienes que escribirla otra vez.</p>
+<p class="pay-err" id="err" role="alert"></p>
+{% endif %}
 <div id="whop-checkout"></div>
 {% endblock %}
 {% block scripts %}
 <script src="https://cdn.whop.com/elements/amber/elements.js" data-whop-elements></script>
 <script>
 (function () {
-  var BACK = {{ (cfg.BASE_URL ~ url_for('mi_plan', token=lead.access_token))|tojson }};
-  var h = window.WhopElements().checkout.create({
-    plan: {{ plan_id|tojson }}, locale: 'es', returnUrl: BACK,
-    metadata: { lead_id: {{ lead.id|tojson }}, kind: 'upsell', items: {{ key|tojson }} },
-    onComplete: function (c) {
-      if (c && c.result === 'payment') {
-        px('UpsellPurchase', { value: {{ product.price }}, currency: 'USD', content_ids: [{{ key|tojson }}] }, c.paymentId, true);
-        setTimeout(function () { location.href = BACK; }, 2500);
+  var BACK = {{ (cfg.BASE_URL ~ url_for('comprar_retorno', token=lead.access_token, key=key))|tojson }};
+  var HOME = {{ url_for('mi_plan', token=lead.access_token)|tojson }};
+  var KEY = {{ key|tojson }}, PRICE = {{ product.price }};
+  var one = document.getElementById('one'), err = document.getElementById('err'), mounted = false;
+  function embed() {
+    if (mounted || !window.WhopElements) return; mounted = true;
+    if (one) { one.style.display = 'none'; document.getElementById('one-note').style.display = 'none'; }
+    var h = window.WhopElements().checkout.create({
+      plan: {{ plan_id|tojson }}, locale: 'es', returnUrl: BACK,
+      metadata: { lead_id: {{ lead.id|tojson }}, kind: 'upsell', items: KEY },
+      onComplete: function (c) {
+        if (c && c.result === 'payment') {
+          px('UpsellPurchase', { value: PRICE, currency: 'USD', content_ids: [KEY] }, c.paymentId, true);
+          setTimeout(function () { location.href = BACK + '?payment=' + encodeURIComponent(c.paymentId) + '&status=succeeded'; }, 1500);
+        }
       }
-    }
+    });
+    h.create('checkout').mount('#whop-checkout');
+  }
+  if (!one) { embed(); return; }
+  one.addEventListener('click', async function () {
+    one.disabled = true; one.textContent = 'Procesando…'; err.textContent = '';
+    try {
+      var r = await fetch('/api/comprar/' + {{ lead.access_token|tojson }} + '/' + KEY, { method: 'POST' });
+      var res = await r.json();
+      if (res.next) { px('UpsellPurchase', { value: PRICE, currency: 'USD', content_ids: [KEY] }, res.payment_id, true); location.href = res.next; return; }
+      if (res.redirect) { location.href = res.redirect; return; }
+    } catch (e) {}
+    err.textContent = 'No pudimos cobrar a tu tarjeta guardada. Puedes pagar aquí abajo.';
+    embed();
   });
-  h.create('checkout').mount('#whop-checkout');
 })();
 </script>
 {% endblock %}

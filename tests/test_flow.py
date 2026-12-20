@@ -19,7 +19,7 @@ os.environ.update({
     "BASE_URL": "https://test.local",
 })
 PLANS = {"plan90": "plan_front", "parabolas": "plan_bump1", "oraciones": "plan_bump2", "kit_lider": "plan_kit",
-         "ninos": "plan_ninos", "kit_lider_lite": "plan_kitlite", "ninos_lite": "plan_ninoslite", "audio": "plan_audio"}
+         "ninos": "plan_ninos", "plan30": "plan_p30", "club": "plan_club", "plan_resto": "plan_resto", "kit_lider_lite": "plan_kitlite", "ninos_lite": "plan_ninoslite", "audio": "plan_audio"}
 for k, v in PLANS.items():
     os.environ[f"WHOP_PLAN_{k.upper()}"] = v
 
@@ -137,6 +137,197 @@ class FlowTest(unittest.TestCase):
         self.c.post("/webhooks/whop", data=body, headers=whop.sign_for_tests(body, msg_id="msg_ref"))
         s.expire_all()
         self.assertNotIn("plan90", s.get(Lead, lid).product_keys)
+
+    def test_06_payment_elements_saves_card_for_one_click(self):
+        """Frente con payment elements: token -> pago en el servidor -> retorno -> tarjeta guardada -> OTO en un clic."""
+        lid = self._lead()
+        page = self.c.get(f"/resultado/{lid}").get_data(as_text=True)
+        self.assertIn("setupFutureUsage: 'off_session'", page)
+        self.assertIn('id="pay-btn"', page)
+        created = mock.Mock(status_code=201)
+        created.json.return_value = {"id": "pay_el1", "status": "open", "client_secret": "cs_123"}
+        with mock.patch("services.whop.requests.post", return_value=created) as m:
+            r = self.c.post(f"/api/pagar/{lid}", json={"confirmation_token": "ctok_1", "items": ["plan90", "oraciones", "audio"]})
+            sent = m.call_args.kwargs["json"]
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertEqual(r.get_json()["client_secret"], "cs_123")
+        self.assertEqual(r.get_json()["value"], 20.0)
+        self.assertEqual(sent["confirmation_token"], "ctok_1")
+        self.assertEqual([li["variant_id"] for li in sent["line_items"]], ["plan_front", "plan_bump2"])  # 'audio' no es bump
+        self.assertEqual(sent["metadata"]["lead_id"], str(lid))
+        self.assertNotIn("variant_id", sent)
+        # pago rechazado por Whop -> 402
+        bad = mock.Mock(status_code=400, text="bad token")
+        with mock.patch("services.whop.requests.post", return_value=bad):
+            self.assertEqual(self.c.post(f"/api/pagar/{lid}", json={"confirmation_token": "x"}).status_code, 402)
+        # retorno: el pago de otro lead no se acepta
+        def payment(lead_id):
+            g = mock.Mock(status_code=200)
+            g.json.return_value = {"id": "pay_el1", "status": "paid", "member_id": "mber_el", "payment_method_id": "payt_el",
+                                   "customer_email": "test@example.com", "metadata": {"lead_id": str(lead_id), "kind": "front"},
+                                   "line_items": [{"variant_id": "plan_front"}, {"variant_id": "plan_bump2"}],
+                                   "usd_total": {"amount": "20.0", "currency": "usd"}}
+            return g
+        s = Session()
+        with mock.patch("services.whop.requests.get", return_value=payment("otro")):
+            self.c.get(f"/pago/retorno/{lid}?payment=pay_el1&status=succeeded")
+        s.expire_all()
+        self.assertIsNone(s.get(Lead, lid).whop_payment_method_id)
+        # retorno correcto: guarda la tarjeta y entrega sin esperar al webhook
+        with mock.patch("services.whop.requests.get", return_value=payment(lid)):
+            r = self.c.get(f"/pago/retorno/{lid}?payment=pay_el1&status=succeeded")
+        self.assertIn(f"/oto/1/{lid}", r.headers["Location"])
+        s.expire_all()
+        lead = s.get(Lead, lid)
+        self.assertEqual(lead.whop_payment_method_id, "payt_el")
+        self.assertEqual(sorted(lead.product_keys), ["oraciones", "plan90"])
+        # el webhook llega después: no duplica el pedido
+        webhook(self.c, "pay_el1", lid, ["plan_front", "plan_bump2"], 20, member="mber_el", pm="payt_el")
+        self.assertEqual(s.query(Order).filter_by(lead_id=lid).count(), 1)
+        # OTO 1 en un clic con la tarjeta guardada
+        paid = mock.Mock(status_code=200)
+        paid.json.return_value = {"id": "pay_up1", "status": "paid"}
+        with mock.patch("services.whop.requests.post", return_value=paid) as m:
+            r = self.c.post(f"/api/oto/1/{lid}", json={"accept": True})
+            sent = m.call_args.kwargs["json"]
+        self.assertEqual(sent["payment_method_id"], "payt_el")
+        self.assertEqual(sent["member_id"], "mber_el")
+        self.assertTrue(r.get_json()["next"].endswith(f"/oto/2/{lid}"))
+
+    def test_07_front_downsell_30_days_and_unlock(self):
+        from datetime import timedelta
+        from models import FunnelEvent
+        lid = self._lead()
+        page = self.c.get(f"/oferta/{lid}").get_data(as_text=True)
+        self.assertIn("primeros 30 días", page)
+        self.assertIn('var FRONT = "plan30"', page)
+        created = mock.Mock(status_code=201)
+        created.json.return_value = {"id": "pay_d30", "status": "open", "client_secret": "cs_d"}
+        with mock.patch("services.whop.requests.post", return_value=created) as m:
+            r = self.c.post(f"/api/pagar/{lid}", json={"confirmation_token": "ctok_d", "items": ["plan30"], "front": "plan30"})
+            sent = m.call_args.kwargs["json"]
+        self.assertEqual(r.get_json()["value"], 7.0)
+        self.assertEqual([li["variant_id"] for li in sent["line_items"]], ["plan_p30"])
+        webhook(self.c, "pay_d30", lid, ["plan_p30"], 7, member="mber_d", pm="payt_d")
+        s = Session()
+        s.expire_all()
+        lead = s.get(Lead, lid)
+        self.assertEqual(lead.plan_days, 30)
+        self.assertTrue(lead.is_buyer)
+        self.assertEqual(s.query(Order).filter_by(lead_id=lid).first().kind, "front")
+        t = lead.access_token
+        home = self.c.get(f"/mi-plan/{t}").get_data(as_text=True)
+        self.assertIn("Días 31 a 90 bloqueados", home)
+        self.assertEqual(self.c.get(f"/mi-plan/{t}/dia/30").status_code, 200)
+        self.assertIn(f"/comprar/plan_resto", self.c.get(f"/mi-plan/{t}/dia/31").headers["Location"])
+        self.assertEqual(self.c.get(f"/mi-plan/{t}/pdf/plan30").status_code, 200)
+        self.assertEqual(self.c.get(f"/mi-plan/{t}/pdf/plan90").status_code, 404)
+        # correo de desbloqueo el día 30
+        s = Session()
+        lead = s.get(Lead, lid)
+        lead.plan_started_at = lead.plan_started_at - timedelta(days=29)
+        s.commit()
+        with mock.patch("app.mailer.send", return_value=True) as ms:
+            r = self.c.get("/cron/daily?token=cron")
+            subjects = [c.args[1] for c in ms.call_args_list]
+        self.assertEqual(r.get_json()["unlock"], 1)
+        self.assertIn("Hoy terminas tus 30 días. ¿Seguimos?", subjects)
+        # desbloqueo en un clic con la tarjeta guardada
+        self.assertIn('id="one"', self.c.get(f"/mi-plan/{t}/comprar/plan_resto").get_data(as_text=True))
+        paid = mock.Mock(status_code=200)
+        paid.json.return_value = {"id": "pay_rest", "status": "paid"}
+        with mock.patch("services.whop.requests.post", return_value=paid) as m:
+            r = self.c.post(f"/api/comprar/{t}/plan_resto")
+            sent = m.call_args.kwargs["json"]
+        self.assertEqual(sent["variant_id"], "plan_resto")
+        self.assertEqual(sent["payment_method_id"], "payt_d")
+        s.expire_all()
+        lead = s.get(Lead, lid)
+        self.assertEqual(lead.plan_days, 90)
+        self.assertEqual(self.c.get(f"/mi-plan/{t}/dia/31").status_code, 200)
+        self.assertEqual(self.c.get(f"/mi-plan/{t}/pdf/plan90").status_code, 200)
+        # la oferta vence de verdad
+        lid2 = self._lead()
+        self.c.get(f"/oferta/{lid2}")
+        ev = s.query(FunnelEvent).filter_by(lead_id=lid2, step="ds_view").first()
+        ev.created_at = ev.created_at - timedelta(hours=49)
+        s.commit()
+        self.assertIn(f"/resultado/{lid2}", self.c.get(f"/oferta/{lid2}").headers["Location"])
+        r = self.c.post(f"/api/pagar/{lid2}", json={"confirmation_token": "c", "front": "plan30"})
+        self.assertEqual(r.status_code, 410)
+
+    def test_08_club_subscription(self):
+        """Club: se marca junto al correo, sale marcado en el checkout, se cobra aparte con la tarjeta guardada,
+        se entrega por webhook y se quita cuando la membresía termina."""
+        self.assertIn('id="club_optin"', self.c.get("/quiz").get_data(as_text=True))
+        r = self.c.post("/api/lead", json={"answers": dict(ANSWERS), "email": "club@example.com", "club_optin": True})
+        lid = r.get_json()["lead_id"]
+        page = self.c.get(f"/resultado/{lid}").get_data(as_text=True)
+        self.assertIn('id="club-check" data-club="1" checked', page)
+        self.assertIn("al mes", page)
+        created = mock.Mock(status_code=201)
+        created.json.return_value = {"id": "pay_cf", "status": "open", "client_secret": "cs"}
+        with mock.patch("services.whop.requests.post", return_value=created) as m:
+            r = self.c.post(f"/api/pagar/{lid}", json={"confirmation_token": "ctok", "items": ["plan90"], "club": True})
+            sent = m.call_args.kwargs["json"]
+        self.assertEqual(sent["metadata"]["club"], "1")
+        self.assertEqual([li["variant_id"] for li in sent["line_items"]], ["plan_front"])  # el Club no va en el carrito
+        self.assertEqual(r.get_json()["value"], 15.0)
+        # llega el pago del frente con club=1 -> se cobra el Club con la tarjeta guardada
+        body = json.dumps({"type": "payment.succeeded", "data": {
+            "id": "pay_cf", "status": "paid", "member_id": "mber_c", "payment_method_id": "payt_c",
+            "customer_email": "club@example.com", "metadata": {"lead_id": lid, "kind": "front", "club": "1"},
+            "line_items": [{"variant_id": "plan_front"}], "usd_total": {"amount": "15", "currency": "usd"}}}).encode()
+        pending = mock.Mock(status_code=200)
+        pending.json.return_value = {"id": "pay_club1", "status": "open"}
+        with mock.patch("services.whop.requests.post", return_value=pending) as m, \
+                mock.patch("services.whop.requests.get", return_value=mock.Mock(status_code=500, text="")):
+            self.c.post("/webhooks/whop", data=body, headers=whop.sign_for_tests(body, msg_id="m_cf"), content_type="application/json")
+            charge = m.call_args.kwargs["json"]
+        self.assertEqual(charge["variant_id"], "plan_club")
+        self.assertEqual(charge["payment_method_id"], "payt_c")
+        s = Session()
+        self.assertFalse(s.get(Lead, lid).owns("club"))  # aún sin confirmar
+        # un segundo aviso del mismo pago no vuelve a cobrar
+        with mock.patch("services.whop.requests.post") as m2:
+            self.c.post("/webhooks/whop", data=body, headers=whop.sign_for_tests(body, msg_id="m_cf2"), content_type="application/json")
+            self.assertFalse(m2.called)
+        # Whop confirma el cobro del Club
+        body2 = json.dumps({"type": "payment.succeeded", "data": {
+            "id": "pay_club1", "status": "paid", "member_id": "mber_c", "payment_method_id": "payt_c", "membership_id": "mem_1",
+            "metadata": {"lead_id": lid, "kind": "upsell"}, "line_items": [{"variant_id": "plan_club"}],
+            "usd_total": {"amount": "4.99", "currency": "usd"}}}).encode()
+        self.c.post("/webhooks/whop", data=body2, headers=whop.sign_for_tests(body2, msg_id="m_c1"), content_type="application/json")
+        s.expire_all()
+        lead = s.get(Lead, lid)
+        self.assertTrue(lead.owns("club"))
+        t = lead.access_token
+        self.assertIn("Salmos", self.c.get(f"/mi-plan/{t}/club").get_data(as_text=True))
+        self.assertEqual(self.c.get(f"/mi-plan/{t}/club/1/30").status_code, 200)
+        self.assertEqual(self.c.get(f"/mi-plan/{t}/club/2/1").status_code, 404)
+        self.assertIn("Abrir mi Club", self.c.get(f"/mi-plan/{t}").get_data(as_text=True))
+        # baja desde el área: llama a Whop con la membresía guardada
+        okr = mock.Mock(status_code=200)
+        with mock.patch("services.whop.requests.post", return_value=okr) as m:
+            r = self.c.post(f"/api/club/cancelar/{t}")
+            self.assertIn("/memberships/mem_1/cancel", m.call_args.args[0])
+            self.assertTrue(m.call_args.kwargs["json"]["cancel_at_period_end"])
+        self.assertTrue(r.get_json()["auto"])
+        # 'canceling' mantiene el acceso; al terminar la membresía se quita
+        for status, owns in (("canceling", True), ("canceled", False)):
+            ev = json.dumps({"type": "membership.updated", "data": {"id": "mem_1", "status": status, "variant_id": "plan_club", "member_id": "mber_c"}}).encode()
+            self.c.post("/webhooks/whop", data=ev, headers=whop.sign_for_tests(ev, msg_id=f"m_{status}"), content_type="application/json")
+            s.expire_all()
+            self.assertEqual(s.get(Lead, lid).owns("club"), owns)
+        self.assertTrue(s.get(Lead, lid).owns("plan90"))
+        # sin marcar el Club en el quiz, tras el OTO 2 aparece como último paso
+        lid2 = self._lead()
+        webhook(self.c, "pay_n2", lid2, ["plan_front"], 15, member="mber_n", pm="payt_n")
+        r = self.c.post(f"/api/oto/2/{lid2}", json={"accept": False})
+        self.assertTrue(r.get_json()["next"].endswith(f"/oto/3/{lid2}"))
+        self.assertIn("¿Y el día 91?", self.c.get(f"/oto/3/{lid2}").get_data(as_text=True))
+        r = self.c.post(f"/api/oto/3/{lid2}", json={"accept": False})
+        self.assertIn("/gracias/", r.get_json()["next"])
 
     def test_03_catholic_plan_and_family_oto(self):
         lid = self._lead(tradicion="catolico", objetivo="familia", q_libros="73")
