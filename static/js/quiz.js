@@ -114,9 +114,24 @@
     return o;
   }
 
+  var VID = (function () {
+    var k = 'bc_vid', v = null;
+    try { v = localStorage.getItem(k); } catch (e) {}
+    if (!v) { v = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); try { localStorage.setItem(k, v); } catch (e) {} }
+    return v;
+  })();
+  function beacon(i, id) {  // drop-off by screen, anonymous
+    var body = JSON.stringify({ v: VID, s: id, i: i });
+    try {
+      if (navigator.sendBeacon) navigator.sendBeacon('/api/q', new Blob([body], { type: 'application/json' }));
+      else fetch('/api/q', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true });
+    } catch (e) {}
+  }
+
   function render() {
     var s = SCREENS[idx];
     document.body.setAttribute('data-step', idx);
+    beacon(idx, s.id || s.type || ('s' + idx));
     prog.style.width = Math.round((idx / (SCREENS.length - 1)) * 100) + '%';
     back.style.visibility = (idx > 0 && s.type !== 'loader') ? 'visible' : 'hidden';
     root.innerHTML = '';
@@ -289,16 +304,49 @@
       '<div class="pf-row"><span>Tu meta</span><b>' + (LABELS.objetivo[answers.objetivo] || '—') + '</b></div>' +
       '<div class="pf-row"><span>Tiempo al día</span><b>' + (answers.minutos || 10) + ' minutos</b></div>' +
       (hard ? '<p class="small" style="margin:10px 0 0">Con tu plan, la próxima vez que te pregunten algo sobre la Biblia vas a saber dónde está y qué significa.</p>' : '') +
-      '</div>' + path() + '<button class="btn" id="next">Recibir mi plan personalizado →</button>';
+      '</div>' + path() + '<button class="btn" id="next">Recibir mi plan →</button>';
     document.getElementById('next').onclick = next;
     px('QuizProfile', {}, null, true);
   }
 
+  var DOMAINS = ['gmail.com', 'hotmail.com', 'outlook.com', 'yahoo.com', 'icloud.com', 'live.com', 'hotmail.es', 'yahoo.es', 'outlook.es', 'yahoo.com.mx', 'hotmail.com.ar', 'msn.com', 'aol.com', 'protonmail.com'];
+  function lev(a, b) {
+    var m = [], i, j;
+    for (i = 0; i <= a.length; i++) { m[i] = [i]; }
+    for (j = 1; j <= b.length; j++) { m[0][j] = j; }
+    for (i = 1; i <= a.length; i++) for (j = 1; j <= b.length; j++)
+      m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return m[a.length][b.length];
+  }
+  function suggest(email) {
+    var at = email.lastIndexOf('@'); if (at < 1) return null;
+    var d = email.slice(at + 1).toLowerCase(); if (!d || DOMAINS.indexOf(d) > -1) return null;
+    var best = null, bd = 3;
+    DOMAINS.forEach(function (x) { var k = lev(d, x); if (k < bd) { bd = k; best = x; } });
+    return best ? email.slice(0, at + 1) + best : null;
+  }
+
   function bindEmail() {
     var btn = document.getElementById('send');
+    var input = document.getElementById('email');
+    var typo = document.getElementById('typo');
+    var tg = document.getElementById('wa-toggle');
+    if (tg) tg.onclick = function () { document.getElementById('wa-box').hidden = false; tg.hidden = true; document.getElementById('whatsapp').focus(); };
+    function check() {
+      var sug = suggest(input.value.trim());
+      if (!typo) return;
+      if (sug) {
+        typo.hidden = false; typo.innerHTML = '¿Quisiste decir <button type="button" id="fix"></button>?';
+        var f = document.getElementById('fix'); f.textContent = sug;
+        f.onclick = function () { input.value = sug; typo.hidden = true; };
+      } else { typo.hidden = true; }
+    }
+    input.addEventListener('blur', check);
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); btn.click(); } });
     btn.onclick = function () {
       var email = document.getElementById('email').value.trim();
       var err = document.getElementById('err');
+      if (!btn.dataset.checked && suggest(email)) { btn.dataset.checked = '1'; check(); return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'Escribe un correo válido.'; return; }
       btn.disabled = true; btn.textContent = 'Preparando tu resultado…';
       var eventId = uid('lead');

@@ -333,3 +333,25 @@ body:not([data-step="0"]) .wrap.quiz footer.site { display: none; }
 .pq-card p { margin: 0; }
 .pq-card.me { border: 2px solid var(--accent); background: #fff7ee; }
 .pq-card em { position: absolute; top: -9px; right: 10px; font-style: normal; font-size: .72rem; font-weight: 700; background: var(--accent); color: #fff; border-radius: 999px; padding: 2px 8px; }
+
+/* --- conversion polish --- */
+.btn:has(.sub) { flex-direction: column; gap: 2px; line-height: 1.2; }
+.btn .sub { margin-top: 2px; }
+.email-typo { margin: -4px 0 10px; font-size: .9rem; color: var(--muted); }
+.email-typo button { background: none; border: 0; padding: 0; color: var(--brand, #7a4a1e); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.wa-toggle { background: none; border: 0; padding: 4px 0 10px; color: var(--muted); font: inherit; font-size: .92rem; text-decoration: underline; cursor: pointer; }
+.wa-box[hidden] { display: none; }
+@media (max-height: 740px) {
+  .quiz-img.hero { aspect-ratio: 21 / 9; }
+  .wrap.quiz .email-img { max-height: 110px !important; }
+  .quiz .opts.grid .card-img img { aspect-ratio: 1 / 1; }
+}
+
+.lead-sub { font-size: 1.08rem; line-height: 1.45; margin: -.2em 0 1em; color: var(--ink, #2a2118); }
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 16px; }
+.vs-col { border: 1px solid #e7ddd0; border-radius: 14px; padding: 12px 12px 4px; background: #fff; font-size: .92rem; line-height: 1.35; }
+.vs-col p { margin: 0 0 10px; }
+.vs-col.on { border: 2px solid #7a4a1e; background: #fff8ef; }
+.vs-h { font-weight: 700; font-size: .95rem; margin-bottom: 10px; }
+.vs-col:not(.on) { color: #6b6258; }
+@media (max-width: 360px) { .vs { grid-template-columns: 1fr; } }
