@@ -137,3 +137,11 @@ OPENAI_API_KEY=... python scripts/generate_audio.py catolico
 - Названия на обложках, 3D-книги и наборы (книга + телефон + PDF) собираются скриптами `scripts/visual/covers.py` и `scripts/visual/bundle.py` из исходников ChatGPT.
 - Экраны телефонов — настоящие скриншоты кабинета (`scripts/visual/phones.py`); на фото ChatGPT экраны заменены на настоящие скриптом `scripts/visual/swap.py`.
 - После правки текстов в продуктах PDF пересобираются сами: кэш PDF версионирован (`-v2`).
+
+## Кабинет как приложение (PWA)
+
+- У каждого покупателя свой манифест: `/mi-plan/<token>/manifest.webmanifest`, приложение открывается сразу в его кабинет.
+- `/sw.js` кэширует открытые дни и следующие 3 дня, без интернета они читаются; остальное показывает `/offline`.
+- В кабинете карточка «Instala tu plan como una app»: на Android кнопка установки, на iPhone инструкция через «Compartir», во встроенном браузере Facebook/Instagram просьба открыть ссылку в Safari/Chrome и кнопка «Copiar mi enlace».
+- В режиме приложения снизу таб-бар: Mi plan, Hoy, Audio и Club (если куплены).
+- Портреты возраста по полу: когда будут все 8 файлов `edad-h-*`/`edad-m-*`, включить их в `quiz.html`: `<script>window.AGE_READY=['h','m']</script>`.

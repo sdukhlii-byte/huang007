@@ -24,6 +24,7 @@ def send_event(event_name, *, event_id, lead=None, value=None, currency="USD", u
         user_data = {k: v for k, v in {
             "em": [_h(lead.email)] if lead.email else None,
             "ph": [_h("".join(ch for ch in (lead.whatsapp or "") if ch.isdigit()))] if lead.whatsapp else None,
+            "ge": [_h({"h": "m", "m": "f"}[lead.answers.get("genero")])] if lead.answers.get("genero") in ("h", "m") else None,
             "external_id": [_h(lead.id)],
             "fbp": lead.fbp,
             "fbc": lead.fbc,

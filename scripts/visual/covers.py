@@ -17,6 +17,7 @@ C={ # key: (art, kicker, title, big, sub, text color)
 "audio":("cover-audio","Biblia Clara","Tu plan en audio","","cada día, narrado",CREAM),
 "club":("cover-club","Biblia Clara","Club","","un plan nuevo de 30 días cada mes",DARK),
 "club-salmos":("cover-club-salmos","Club Biblia Clara · Mes 1","Salmos","","30 días para aprender a orar",DARK),
+"guia":("cover-guia","Regalo · Guía rápida","Cómo leer la Biblia sin perderte","","las 8 etapas de la historia y 4 preguntas para cualquier pasaje",DARK),
 "club-sermon":("cover-club-sermon","Club Biblia Clara · Mes 2","El Sermón del Monte","","30 días con las palabras de Jesús",DARK),
 }
 FONT="""@font-face{font-family:Lora;src:url(file:///usr/share/fonts/truetype/google-fonts/Lora-Variable.ttf)}
@@ -48,7 +49,7 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path="/usr/bin/google-chrome")
         pg=await b.new_page(viewport={"width":1024,"height":1536})
-        for k in C:
+        for k in [x for x in C if x in __import__('os').environ.get('ONLY','').split(',')] or C:
             f=pathlib.Path(f"/home/claude/gen/_c.html"); f.write_text(f"<!doctype html><meta charset=utf-8><style>{FONT}</style>{cover_html(k)}")
             await pg.goto(f.as_uri()); await pg.wait_for_timeout(200)
             await pg.screenshot(path=f"out/cover_{k}.png")

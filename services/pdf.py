@@ -102,6 +102,8 @@ def _plan(pdf, canon, limit=90):
     pdf.h1(intro["titulo"])
     for p in intro["parrafos"]:
         pdf.para(p)
+    _guia(pdf, canon)
+    _registro(pdf, limit)
     for d in content.plan(canon)[:limit]:
         pdf.add_page()
         pdf.label(f"Día {d['d']} de 90 · {d['etapa']}")
@@ -122,6 +124,48 @@ def _plan(pdf, canon, limit=90):
         pdf.para(d["pregunta"], italic=True)
         pdf.label("Oración")
         pdf.para(d["oracion"], italic=True)
+
+
+def _guia(pdf, canon):
+    """Bonus 1: guía rápida, al principio del plan."""
+    g = content.guia(canon)
+    pdf.add_page()
+    pdf.label("Regalo incluido en tu plan")
+    pdf.h1(g["titulo"])
+    for sec in g["secciones"]:
+        pdf.ln(2)
+        pdf.set_font("dv", "B", 12)
+        pdf.set_text_color(*INK)
+        pdf.multi_cell(0, 7, sec["titulo"], new_x="LMARGIN", new_y="NEXT")
+        for p in sec.get("parrafos", []):
+            pdf.para(p)
+        if sec.get("lista"):
+            pdf.bullets(sec["lista"])
+        if sec.get("cierre"):
+            pdf.para(sec["cierre"], italic=True)
+
+
+def _registro(pdf, limit):
+    """Bonus 2: registro para marcar cada día (una página para imprimir)."""
+    pdf.add_page()
+    pdf.label("Regalo incluido en tu plan · para imprimir")
+    pdf.h1(f"Mi registro de {limit} días")
+    pdf.para("Marca cada día cuando lo leas. Si te atrasas, no recuperes todo de golpe: sigue con el día de hoy.", size=10)
+    pdf.ln(4)
+    cols, size, gap = 10, 13.5, 3.2
+    x0 = (210 - (cols * size + (cols - 1) * gap)) / 2
+    y0 = pdf.get_y()
+    pdf.set_draw_color(*ACCENT)
+    pdf.set_line_width(0.3)
+    for i in range(limit):
+        r, c = divmod(i, cols)
+        x, y = x0 + c * (size + gap), y0 + r * (size + gap + 2)
+        pdf.rect(x, y, size, size)
+        pdf.set_xy(x, y + size + 0.2)
+        pdf.set_font("dv", "", 7)
+        pdf.set_text_color(*MUTED)
+        pdf.cell(size, 3, str(i + 1), align="C")
+    pdf.set_y(y0 + ((limit - 1) // cols + 1) * (size + gap + 2) + 4)
 
 
 def _parabolas(pdf, items):
@@ -193,7 +237,7 @@ def build(key, canon="evangelico"):
     CACHE.mkdir(parents=True, exist_ok=True)
     name = config.PRODUCTS[key]["name"]
     suffix = f"-{canon}" if key in ("plan90", "plan30") else ""
-    path = CACHE / f"{key}{suffix}-v2.pdf"
+    path = CACHE / f"{key}{suffix}-v3.pdf"
     if path.exists():
         return path
     pdf = Doc(name)

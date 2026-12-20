@@ -3,6 +3,7 @@ Ejecutar en local:  flask --app app run --debug
 Producción (Railway): gunicorn app:app
 """
 import json
+import os
 import logging
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -571,7 +572,7 @@ def mi_plan(token):
     elif club_enabled():
         club = "offer"
     return render_template("mi_plan.html", lead=lead, days=days, today=min(today, total), total=total,
-                           locked=(total < 90), intro=content.intro(lead.canon), offers=offers,
+                           locked=(total < 90), intro=content.intro(lead.canon), guia=content.guia(lead.canon), offers=offers,
                            has_card=bool(lead.whop_payment_method_id), club=club,
                            club_month=(club_current_month(lead) if club == "on" else content.club_months()[0]))
 
@@ -625,6 +626,56 @@ def club_cancelar(token):
                     f"<p>{lead.email} pidió la baja del Club y no se pudo cancelar por API (membresía: {mem}). "
                     f"Cancélala en Whop.</p>")
     return jsonify({"ok": True, "auto": ok, "next": url_for("club_home", token=token, baja="1")})
+
+
+# ---------------------------------------------------------------- PWA: el área del comprador como app
+
+@app.get("/mi-plan/<token>/manifest.webmanifest")
+def pwa_manifest(token):
+    lead = lead_by_token(token)
+    base = f"/mi-plan/{lead.access_token}"
+    data = {
+        "id": base,
+        "name": config.BRAND,
+        "short_name": config.BRAND,
+        "description": "Tu plan bíblico de cada día",
+        "lang": "es",
+        "start_url": f"{base}?app=1",
+        "scope": base,
+        "display": "standalone",
+        "orientation": "portrait",
+        "background_color": "#fbf8f3",
+        "theme_color": "#7a4a1f",
+        "icons": [
+            {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+            {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+            {"src": "/static/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+        ],
+        "shortcuts": [{"name": "Lectura de hoy", "url": f"{base}/hoy", "icons": [{"src": "/static/icons/icon-192.png", "sizes": "192x192"}]}],
+    }
+    resp = jsonify(data)
+    resp.headers["Content-Type"] = "application/manifest+json"
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.get("/sw.js")
+def service_worker():
+    resp = send_file(os.path.join(app.static_folder, "js", "sw.js"), mimetype="application/javascript")
+    resp.headers["Cache-Control"] = "no-cache"
+    resp.headers["Service-Worker-Allowed"] = "/"
+    return resp
+
+
+@app.get("/offline")
+def offline():
+    return render_template("offline.html")
+
+
+@app.get("/mi-plan/<token>/hoy")
+def hoy(token):
+    lead = lead_by_token(token)
+    return redirect(url_for("dia", token=token, n=min(day_number(lead), lead.plan_days or 90)))
 
 
 @app.get("/mi-plan/<token>/dia/<int:n>")

@@ -49,6 +49,16 @@ def intro(canon):
     return _load("plan_base.json")["intro"][canon]
 
 
+def guia(canon):
+    """Bonus: guía rápida «Cómo leer la Biblia sin perderte» (content/guia.json)."""
+    import copy
+    g = copy.deepcopy(_load("guia.json"))
+    libros = "73" if canon == "catolico" else "66 (73 en la Biblia católica)"
+    for sec in g["secciones"]:
+        sec["parrafos"] = [p.replace("{libros}", libros) for p in sec.get("parrafos", [])]
+    return g
+
+
 def parabolas():
     return _load("parabolas.json")["items"]
 
