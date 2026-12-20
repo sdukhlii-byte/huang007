@@ -237,7 +237,7 @@ def build(key, canon="evangelico"):
     CACHE.mkdir(parents=True, exist_ok=True)
     name = config.PRODUCTS[key]["name"]
     suffix = f"-{canon}" if key in ("plan90", "plan30") else ""
-    path = CACHE / f"{key}{suffix}-v3.pdf"
+    path = CACHE / f"{key}{suffix}-v4.pdf"
     if path.exists():
         return path
     pdf = Doc(name)

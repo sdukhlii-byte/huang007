@@ -7,6 +7,7 @@ Uso:  OPENAI_API_KEY=... python scripts/generate_audio.py evangelico [--desde 1 
 """
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -21,16 +22,34 @@ from services import content  # noqa: E402
 OUT = ROOT / "audio_out"
 
 
+REF = re.compile(r"(\d+):(\d+)(?:\s*[-–]\s*(?:(\d+):)?(\d+))?")
+
+
+def spoken_refs(text):
+    """'Génesis 1:1–2:3' -> 'Génesis, capítulo 1, versículo 1, al capítulo 2, versículo 3' para que la voz lo lea bien."""
+    def rep(m):
+        c1, v1, c2, v2 = m.groups()
+        if not v2:
+            return f"capítulo {c1}, versículo {v1}"
+        if c2 and c2 != c1:
+            return f"capítulo {c1}, versículo {v1}, al capítulo {c2}, versículo {v2}"
+        return f"capítulo {c1}, versículos del {v1} al {v2}"
+    text = REF.sub(rep, text)
+    text = re.sub(r"\s*\((\d+)\),\s*(\d+)", r", versículo \2", text)  # 'Salmo 51 (50), 12'
+    text = re.sub(r"\s*\(\s*(capítulo [^)]*)\)", r", en el \1", text)  # '(3:15)' dentro de una frase
+    return text
+
+
 def script_for(d):
     parts = [
         f"Día {d['d']}. {d['titulo']}.",
-        f"Hoy lee {d['lectura']}.",
+        f"Hoy lee {spoken_refs(d['lectura'])}.",
         f"Un poco de contexto. {d['contexto']}",
     ]
     if d.get("clave_texto"):
-        parts.append(f"El versículo clave dice: {d['clave_texto']}")
+        parts.append(f"El versículo clave, {spoken_refs(d['clave'])}, dice: {d['clave_texto']}")
     parts += [
-        f"¿Qué significa? {d['explicacion']}",
+        f"¿Qué significa? {spoken_refs(d['explicacion'])}",
         f"Para tu vida hoy. {d['aplicacion']}",
         f"Una pregunta para pensar. {d['pregunta']}",
         f"Oremos. {d['oracion']}",
