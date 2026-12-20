@@ -1,0 +1,35 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estadísticas · Biblia Clara</title>
+<style>body{font:15px/1.45 -apple-system,Inter,sans-serif;margin:20px;color:#222;max-width:860px}
+h1{font-size:22px}h2{font-size:17px;margin-top:28px}table{border-collapse:collapse;width:100%}
+td,th{padding:6px 8px;border-bottom:1px solid #eee;text-align:right}td:first-child,th:first-child{text-align:left}
+th{font-weight:600;color:#666;font-size:13px}.bad{color:#b3261e;font-weight:700}.bar{background:#7a4a1e;height:8px;border-radius:4px}
+.muted{color:#888;font-size:13px}</style></head><body>
+<h1>Biblia Clara · estadísticas</h1>
+<p>Ingresos totales: <b>${{ d.ingresos_usd }}</b></p>
+
+<h2>Abandono del quiz</h2>
+{% if d.quiz_abandono %}
+<table><tr><th>Pantalla</th><th>Visitantes</th><th>% del inicio</th><th></th><th>Se van aquí</th></tr>
+{% for r in d.quiz_abandono %}
+<tr><td>{{ r.paso }}</td><td>{{ r.visitantes }}</td><td>{{ r.de_inicio_pct }}%</td>
+<td style="width:30%"><div class="bar" style="width:{{ r.de_inicio_pct }}%"></div></td>
+<td class="{{ 'bad' if r.perdidos_pct >= 8 else '' }}">{{ r.perdidos_pct }}%</td></tr>
+{% endfor %}</table>
+<p class="muted">«Se van aquí» = qué parte de los que llegaron a la pantalla anterior no llegó a esta. En rojo: 8% o más.</p>
+{% else %}<p class="muted">Todavía no hay datos del quiz.</p>{% endif %}
+
+<h2>Test A/B: selector de 3 planes vs. un solo precio</h2>
+{% if d.ab_tarifas %}
+<table><tr><th>Variante</th><th>Leads</th><th>Compradores</th><th>Conversión</th><th>Ingresos</th><th>$ por lead</th></tr>
+{% for k, a in d.ab_tarifas.items() %}
+<tr><td>{{ '3 planes' if k == 'tiers' else 'Solo $15' }}</td><td>{{ a.leads }}</td><td>{{ a.compradores }}</td>
+<td>{{ a.conversion_pct }}%</td><td>${{ a.ingresos_usd }}</td><td><b>${{ a.usd_por_lead }}</b></td></tr>
+{% endfor %}</table>
+<p class="muted">Decide por «$ por lead» (incluye extras y Club), no solo por conversión. Con menos de ~1 500 leads por variante es solo una tendencia.</p>
+{% else %}<p class="muted">Todavía no hay leads en el test.</p>{% endif %}
+
+<h2>Embudo por paso</h2>
+<table>{% for k, v in d.leads_por_paso.items() %}<tr><td>{{ k }}</td><td>{{ v }}</td></tr>{% endfor %}</table>
+<p class="muted">JSON: añade &amp;format=json a la dirección.</p>
+</body></html>

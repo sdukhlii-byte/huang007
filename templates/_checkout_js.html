@@ -122,8 +122,21 @@
       fetch('/api/checkout-started/' + LEAD, { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ items: keys, event_id: ev }) });
       mount();
+      setTimeout(payFallbackLink, 7000);
     }
     zone.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  // Si el formulario de Whop no aparece (bloqueador, red lenta), ofrecer su página de pago directa.
+  function payFallbackLink() {
+    if (document.getElementById('pay-alt') || !PLANS[FRONT]) return;
+    var loaded = window.WhopElements && zone.querySelector('iframe');
+    if (loaded) return;
+    var host = ENV === 'sandbox' ? 'https://sandbox.whop.com' : 'https://whop.com';
+    var p = document.createElement('p'); p.id = 'pay-alt'; p.className = 'small center';
+    p.innerHTML = '¿No ves el formulario de pago? <a target="_blank" rel="noopener">Paga aquí en la página segura de Whop →</a><br>Usa el mismo correo: <b></b>';
+    p.querySelector('a').href = host + '/checkout/' + PLANS[FRONT] + '/';
+    p.querySelector('b').textContent = EMAIL;
+    zone.appendChild(p);
   }
   document.querySelectorAll('.go-btn').forEach(function (b) { b.addEventListener('click', openCheckout); });
   document.querySelectorAll('.bump input').forEach(function (c) { c.onchange = mount; });

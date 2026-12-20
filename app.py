@@ -19,6 +19,36 @@ log = logging.getLogger("biblia")
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = config.SECRET_KEY
+# Static files: cached for a year, busted by ?v=<mtime> added to every url_for('static').
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 31536000
+try:
+    from flask_compress import Compress
+    app.config["COMPRESS_MIMETYPES"] = ["text/html", "text/css", "application/javascript", "text/javascript",
+                                        "application/json", "image/svg+xml", "application/manifest+json"]
+    Compress(app)
+except ImportError:  # compression is a speed-up, never a requirement
+    pass
+
+
+@app.after_request
+def _static_cache(resp):
+    # Unversioned static URLs (hard-coded in JS/HTML) get one day, versioned ones keep the year.
+    if request.path.startswith("/static/") and resp.status_code == 200:
+        if "v" not in request.args:
+            resp.headers["Cache-Control"] = "public, max-age=86400"
+        if resp.mimetype in ("text/css", "application/javascript", "text/javascript", "image/svg+xml"):
+            resp.direct_passthrough = False  # read the file so Flask-Compress can gzip CSS/JS
+            resp.set_data(resp.get_data())
+    return resp
+
+
+@app.url_defaults
+def _static_version(endpoint, values):
+    if endpoint == "static" and "filename" in values and "v" not in values:
+        try:
+            values["v"] = int(os.stat(os.path.join(app.static_folder, values["filename"])).st_mtime)
+        except OSError:
+            pass
 init_db()
 
 CORRECT = {"q_libros": {"evangelico": "66", "catolico": "73"}, "q_cartas": "pablo", "q_mar": "exodo"}
@@ -36,6 +66,15 @@ def _globals():
 
 
 # ---------------------------------------------------------------- helpers
+
+def ab_tiers(lead):
+    """Split test: 'tiers' shows the 3-plan selector, 'single' only the $15 plan.
+    AB_TIERS env: split (default) | tiers | single."""
+    mode = (os.environ.get("AB_TIERS") or "split").lower()
+    if mode in ("tiers", "single"):
+        return mode
+    return "tiers" if int(lead.id.replace("-", "")[:8], 16) % 2 == 0 else "single"
+
 
 def track(lead_id, step, **data):
     s = Session()
@@ -269,6 +308,25 @@ def api_lead():
     return jsonify({"lead_id": lead.id, "redirect": url_for("resultado", lead_id=lead.id)})
 
 
+@app.post("/api/q")
+def api_quiz_step():
+    """Anonymous quiz progress: one row per visitor and screen, for drop-off by step."""
+    d = request.get_json(silent=True) or {}
+    v, step = str(d.get("v") or "")[:36], str(d.get("s") or "")[:30]
+    try:
+        i = int(d.get("i"))
+    except (TypeError, ValueError):
+        i = -1
+    if len(v) < 8 or not step or not 0 <= i < 100:
+        return "", 204
+    s = Session()
+    key = f"q{i:02d}:{step}"
+    if not s.query(FunnelEvent.id).filter_by(lead_id=v, step=key).first():
+        s.add(FunnelEvent(lead_id=v, step=key, data_json="{}"))
+        s.commit()
+    return "", 204
+
+
 @app.get("/resultado/<lead_id>")
 def resultado(lead_id):
     lead = get_lead(lead_id)
@@ -276,8 +334,11 @@ def resultado(lead_id):
         return redirect(url_for("mi_plan", token=lead.access_token))
     days = content.plan(lead.canon)
     plans = {k: config.whop_plan_id(k) for k in [*config.FRONTS, *config.BUMPS, config.CLUB]}
-    track(lead.id, "offer_view")
-    return render_template("resultado.html", lead=lead, preview=days[:5], plans=plans,
+    variant = ab_tiers(lead)
+    if variant == "single":
+        plans["completo"] = None  # hides the plan selector; the page sells the $15 plan only
+    track(lead.id, "offer_view", ab=variant)
+    return render_template("resultado.html", lead=lead, preview=days[:5], plans=plans, ab=variant,
                            testimonios=content.testimonios(), error=request.args.get("error"))
 
 
@@ -887,7 +948,7 @@ def healthz():
 
 @app.get("/admin/stats")
 def admin_stats():
-    """Embudo por paso (protegido con CRON_TOKEN)."""
+    """Embudo por paso, abandono del quiz y test A/B de tarifas (protegido con CRON_TOKEN)."""
     if request.args.get("token") != config.CRON_TOKEN:
         abort(403)
     s = Session()
@@ -896,8 +957,43 @@ def admin_stats():
     for step, lid in rows:
         steps.setdefault(step, set()).add(lid)
     revenue = sum(o.amount for o in s.query(Order).filter(Order.status == "paid").all())
-    return jsonify({"leads_por_paso": {k: len(v) for k, v in sorted(steps.items())},
-                    "ingresos_usd": round(revenue, 2)})
+
+    quiz = sorted((k, len(v)) for k, v in steps.items() if k.startswith("q") and ":" in k)
+    first_q = s.query(FunnelEvent.created_at).filter(FunnelEvent.step.like("q%:%")).order_by(FunnelEvent.created_at).first()
+    leads_n = s.query(Lead).filter(Lead.created_at >= first_q[0]).count() if first_q else 0  # only leads since tracking began
+    start = quiz[0][1] if quiz else 0
+    quiz_rows, prev = [], None
+    for k, n in quiz:
+        quiz_rows.append({"paso": k.split(":", 1)[1], "visitantes": n,
+                          "de_inicio_pct": round(100 * n / start, 1) if start else 0,
+                          "perdidos_pct": round(100 * (prev - n) / prev, 1) if prev else 0})
+        prev = n
+    if quiz_rows and leads_n:
+        quiz_rows.append({"paso": "lead (email enviado)", "visitantes": leads_n,
+                          "de_inicio_pct": round(100 * leads_n / start, 1) if start else 0,
+                          "perdidos_pct": round(100 * (prev - leads_n) / prev, 1) if prev else 0})
+
+    ab = {}
+    for lead in s.query(Lead).all():
+        if "offer_view" not in steps or lead.id not in steps["offer_view"]:
+            continue
+        v = ab_tiers(lead)
+        a = ab.setdefault(v, {"leads": 0, "compradores": 0, "ingresos_usd": 0.0})
+        a["leads"] += 1
+        paid = [o for o in lead.orders if o.status == "paid"]
+        if any(o.kind == "front" for o in paid):
+            a["compradores"] += 1
+        a["ingresos_usd"] += sum(o.amount for o in paid)
+    for a in ab.values():
+        a["conversion_pct"] = round(100 * a["compradores"] / a["leads"], 2) if a["leads"] else 0
+        a["usd_por_lead"] = round(a["ingresos_usd"] / a["leads"], 2) if a["leads"] else 0
+        a["ingresos_usd"] = round(a["ingresos_usd"], 2)
+
+    data = {"leads_por_paso": {k: len(v) for k, v in sorted(steps.items()) if not k.startswith("q")},
+            "ingresos_usd": round(revenue, 2), "quiz_abandono": quiz_rows, "ab_tarifas": ab}
+    if request.args.get("format") == "json":
+        return jsonify(data)
+    return render_template("admin_stats.html", d=data)
 
 
 if __name__ == "__main__":

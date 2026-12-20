@@ -18,6 +18,7 @@
 <div class="level">{% for i in range(3) %}<span class="{{ 'on' if i < lvl }}"></span>{% endfor %}</div>
 
 <h1>No te falta fe.<br>No te falta disciplina.<br><span class="hl">Te falta el orden.</span></h1>
+<p class="lead-sub">Con el <b>Método del Hilo</b> recorres y entiendes toda la Biblia en 90 días: los pasajes clave en el orden en que pasó la historia, con {{ mins }} minutos al día.</p>
 
 {% if cfg.VIDEO_URL %}
 <div class="vsl">
@@ -58,7 +59,7 @@
   <li>No es una app que te manda 12 notificaciones.</li>
 </ul>
 <p>Es algo mucho más simple.</p>
-<p><b>Un hilo.</b></p>
+<p><b>Un hilo.</b> Por eso lo llamamos el Método del Hilo.</p>
 <img class="photo" src="{{ url_for('static', filename='img/un-hilo.webp') }}" alt="Un hilo dorado a lo largo de las páginas de una Biblia" width="1200" height="800" loading="lazy" decoding="async">
 <p>Los pasajes clave de toda la Biblia, <span class="hl">puestos en orden</span>, de la Creación al Apocalipsis.</p>
 <p>Uno por día. Durante 90 días.</p>
@@ -66,6 +67,22 @@
 <p>Y en cada uno, lo que nadie te explicó: quién habla, cuándo, por qué, y qué tiene que ver contigo hoy.</p>
 <p>Lo llamamos tu <b>Plan Bíblico Personalizado de 90 días</b>.</p>
 <img class="viz" src="{{ url_for('static', filename='img/bundle-plan90.webp') }}" alt="El plan de 90 días en libro, en PDF y en el celular" width="1080" height="787" loading="lazy" decoding="async">
+
+<h2>¿Y los planes de lectura gratis?</h2>
+<p>Seguro viste alguno en una app. Son útiles para tener una lista. Pero una lista no te explica nada.</p>
+<div class="vs">
+  <div class="vs-col"><div class="vs-h">Un plan de lectura gratis</div>
+    <p>✕ Te dice qué capítulos leer.</p>
+    <p>✕ Casi siempre en el orden de los libros, en un año.</p>
+    <p>✕ Si no entiendes, te quedas con la duda.</p>
+    <p>✕ Si fallas una semana, vas atrasado.</p></div>
+  <div class="vs-col on"><div class="vs-h">Tu Plan con el Método del Hilo</div>
+    <p>✓ Te explica cada día: contexto, qué significa y qué tiene que ver contigo.</p>
+    <p>✓ En el orden en que pasó la historia, en 90 días.</p>
+    <p>✓ Hecho para tu Biblia {{ 'católica' if lead.canon == 'catolico' else 'evangélica' }} y tus {{ mins }} minutos.</p>
+    <p>✓ Si fallas, retomas donde lo dejaste.</p></div>
+</div>
+<p>La diferencia no es el orden de las lecturas. Es que por fin <b>entiendes</b> lo que lees.</p>
 
 <h2>No me creas. Mira el Día 1.</h2>
 <p>Esto es exactamente lo que recibes cada mañana:</p>
@@ -83,7 +100,7 @@
 {% for d in preview[1:] %}<p style="margin-bottom:.35em"><b>Día {{ d.d }}:</b> {{ d.titulo }}</p>{% endfor %}
 <p class="muted">… y 85 días más, hasta el último capítulo del Apocalipsis.</p>
 
-<button class="btn go-btn" id="go">Quiero empezar mi Día 1 →<span class="sub">&nbsp;· ${{ price }}, pago único</span></button>
+<button class="btn go-btn" id="go">Quiero empezar mi Día 1 →<span class="sub">${{ price }} · pago único</span></button>
 
 <h2>Lo que vas a descubrir en el camino</h2>
 <ul class="fasc">
@@ -166,7 +183,7 @@
 <p>El segundo mejor es hoy.</p>
 {% if a.ejemplo == 'hijos' %}<p>Y tus hijos van a ver, cada mañana, a alguien que abre la Biblia y la entiende.</p>{% elif a.ejemplo == 'familia' %}<p>Y tu familia va a ver, cada mañana, a alguien que abre la Biblia y la entiende.</p>{% elif a.ejemplo == 'comunidad' %}<p>Y tu grupo va a notar la diferencia la próxima vez que se reúnan.</p>{% endif %}
 
-<button class="btn go-btn">Sí, quiero mi plan de 90 días →<span class="sub">&nbsp;· ${{ price }}, pago único</span></button>
+<button class="btn go-btn">Sí, quiero mi plan de 90 días →<span class="sub">${{ price }} · pago único</span></button>
 <p class="small muted center" style="margin-top:10px">🔒 Pago seguro · Garantía de {{ cfg.GUARANTEE_DAYS }} días</p>
 </div>
 
@@ -175,6 +192,7 @@
 <div class="letter">
 <h2>Preguntas frecuentes</h2>
 <details class="faq"><summary>¿Es una suscripción?</summary><p>No. Pagas ${{ price }} una sola vez y el plan es tuyo. El único cobro mensual es el del Club, que es opcional: solo se activa si tú lo marcas, y lo cancelas cuando quieras.</p></details>
+<details class="faq"><summary>Hay planes de lectura gratis. ¿Por qué pagar?</summary><p>Un plan gratis te da la lista de lo que hay que leer. Este te explica cada día qué está pasando, quién habla, qué significa y qué tiene que ver contigo, en el orden de la historia y en 90 días. Y si no te sirve, tienes {{ cfg.GUARANTEE_DAYS }} días para pedir tu dinero de vuelta.</p></details>
 <details class="faq"><summary>¿Qué Biblia necesito?</summary><p>La que ya tienes. {% if lead.canon == 'catolico' %}Cualquier Biblia católica aprobada sirve.{% else %}Te sugerimos Reina-Valera, pero cualquier traducción sirve.{% endif %} El plan te dice qué pasaje leer y te lo explica.</p></details>
 <details class="faq"><summary>¿Y si un día no puedo?</summary><p>No pasa nada. Retomas donde lo dejaste. Todos los días quedan abiertos para ti, sin fecha de vencimiento.</p></details>
 <details class="faq"><summary>¿Cómo lo recibo?</summary><p>Al instante. Después del pago se abre tu plan y te enviamos el enlace a tu correo. Lo puedes agregar a la pantalla de inicio de tu celular, como una app, o descargar el PDF.</p></details>

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}¿Cuánto entiendes realmente la Biblia? · {{ cfg.BRAND }}{% endblock %}
-{% block head %}<link rel="preload" as="image" href="{{ url_for('static', filename='img/quiz-hero.webp') }}">{% endblock %}
+{% block head %}<link rel="preload" as="image" fetchpriority="high" href="{{ url_for('static', filename='img/genero-h.webp') }}"><link rel="preload" as="image" fetchpriority="high" href="{{ url_for('static', filename='img/genero-m.webp') }}">{% endblock %}
 {% block wrapclass %}quiz{% endblock %}
 {% block brand %}
 <div class="qhead">
@@ -14,12 +14,16 @@
 <div id="screens"></div>
 
 <template id="tpl-email">
-  <img class="quiz-img" src="{{ url_for('static', filename='img/email-plan.webp') }}" alt="" width="1200" height="800" style="max-height:200px;object-fit:cover">
+  <img class="quiz-img email-img" src="{{ url_for('static', filename='img/email-plan.webp') }}" alt="" width="1200" height="800" style="max-height:160px;object-fit:cover">
   <h1>¿A dónde enviamos tu plan?</h1>
   <p class="muted">Ahí te enviamos tu resultado y el acceso a tu plan. Sin spam.</p>
   <input type="email" id="email" placeholder="tu@correo.com" autocomplete="email" inputmode="email">
-  <input type="tel" id="whatsapp" placeholder="WhatsApp (opcional) +1 555 123 4567" autocomplete="tel" inputmode="tel">
+  <div class="email-typo" id="typo" hidden></div>
+  <button type="button" class="wa-toggle" id="wa-toggle">+ Recibirlo también por WhatsApp (opcional)</button>
+  <div class="wa-box" id="wa-box" hidden>
+  <input type="tel" id="whatsapp" placeholder="WhatsApp +1 555 123 4567" autocomplete="tel" inputmode="tel">
   <label class="check"><input type="checkbox" id="wa_optin"> Acepto que me escriban por WhatsApp con novedades de mi plan.</label>
+  </div>
   {% if cfg.whop_plan_id('club') %}
   <label class="check"><input type="checkbox" id="club_optin"> Sí, quiero además un plan nuevo cada mes (Club, ${{ '%.2f'|format(products.club.price) }} al mes). Se agrega a mi pedido al pagar y puedo cancelarlo cuando quiera.</label>
   {% endif %}

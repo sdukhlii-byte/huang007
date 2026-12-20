@@ -146,3 +146,9 @@ OPENAI_API_KEY=... python scripts/generate_audio.py catolico
 - В кабинете карточка «Instala tu plan como una app»: на Android кнопка установки, на iPhone инструкция через «Compartir», во встроенном браузере Facebook/Instagram просьба открыть ссылку в Safari/Chrome и кнопка «Copiar mi enlace».
 - В режиме приложения снизу таб-бар: Mi plan, Hoy, Audio и Club (если куплены).
 - Портреты возраста по полу: когда будут все 8 файлов `edad-h-*`/`edad-m-*`, включить их в `quiz.html`: `<script>window.AGE_READY=['h','m']</script>`.
+
+
+## Estadísticas y test A/B
+
+- `https://ТВОЙ_ДОМЕН/admin/stats?token=CRON_TOKEN` — página con abandono del quiz por pantalla, test A/B de tarifas y embudo. JSON: `&format=json`.
+- Test A/B en `/resultado`: mitad de los leads ve el selector de 3 planes, mitad solo el plan de $15. Variable `AB_TIERS`: `split` (por defecto), `tiers` (todos ven 3 planes) o `single` (todos ven solo $15). Decide por «$ por lead», no solo por conversión.

@@ -350,7 +350,7 @@ class FlowTest(unittest.TestCase):
     def test_04_cron_and_stats(self):
         self.assertEqual(self.c.get("/cron/daily?token=no").status_code, 403)
         self.assertEqual(self.c.get("/cron/daily?token=cron").status_code, 200)
-        stats = self.c.get("/admin/stats?token=cron").get_json()
+        stats = self.c.get("/admin/stats?token=cron&format=json").get_json()
         self.assertIn("lead", stats["leads_por_paso"])
 
     def test_05_all_pdfs_build(self):
@@ -367,10 +367,14 @@ class TierTest(unittest.TestCase):
     def test_10_plan_completo(self):
         """El Plan Completo entrega el plan de 90 días, el audio y los dos extras; no se cobran bumps incluidos."""
         os.environ["WHOP_PLAN_COMPLETO"] = "plan_completo"
+        os.environ["AB_TIERS"] = "tiers"
         c = app.test_client()
         lid = c.post("/api/lead", json={"answers": ANSWERS, "email": "tier@example.com"}).get_json()["lead_id"]
         page = c.get(f"/resultado/{lid}").get_data(as_text=True)
         self.assertIn('value="completo"', page)
+        os.environ["AB_TIERS"] = "single"
+        self.assertNotIn('value="completo"', c.get(f"/resultado/{lid}").get_data(as_text=True))
+        os.environ["AB_TIERS"] = "tiers"
         with mock.patch.object(whop, "create_front_payment", return_value={"ok": True, "payment_id": "pay_t", "client_secret": "cs"}) as m:
             r = c.post(f"/api/pagar/{lid}", json={"confirmation_token": "c", "front": "completo", "items": ["parabolas", "oraciones"]})
             self.assertEqual(r.status_code, 200)
