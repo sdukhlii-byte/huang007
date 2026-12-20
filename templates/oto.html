@@ -107,6 +107,15 @@
     'ps': 'No hay permanencia. Si un mes no lo usas, lo cancelas desde tu área y no se te vuelve a cobrar.'}
 } %}
 {% set c = COPY[key] %}
+{% if key == 'audio' and lead.answers.get('formato') in ('escuchar', 'mezcla') %}
+{% set c = {
+  'kicker': 'En el test dijiste que te gusta escuchar.',
+  'title': 'Entonces tu plan tiene que poder escucharse.',
+  'lines': ['Hay personas que se concentran mejor leyendo.', 'Y hay personas como tú, a quienes la Palabra les entra mejor por el oído.',
+            'Mientras manejas. Mientras cocinas. Mientras caminas.', 'Para eso hicimos la versión en audio de tu plan.'],
+  'h2': c.h2, 'after': c.after, 'sample_title': c.sample_title, 'bullets': c.bullets, 'math': c.math, 'why': c.why,
+  'yes': 'Sí, quiero escuchar mi plan', 'no': c.no, 'ps': c.ps} %}
+{% endif %}
 {% block body %}
 <div class="steps">Paso {{ {'1': 2, '1d': 2, '2': 3, '3': 4}[step] }} de 4</div>
 {% if error %}<div class="card" style="border-color:#b33a2c">El pago no se completó. Puedes intentarlo de nuevo.</div>{% endif %}
@@ -114,7 +123,7 @@
 <div class="letter">
   <h1>{{ c.title }}</h1>
   {% set PH = {'kit_lider': 'oto-kit-lider', 'kit_lider_lite': 'oto-kit-lider', 'ninos': 'oto-ninos', 'ninos_lite': 'oto-ninos', 'audio': 'oto-audio', 'club': 'oto-club'}[key] %}
-  <img class="photo" src="{{ url_for('static', filename='img/' ~ PH ~ '.webp') }}" alt="" width="1200" height="900" fetchpriority="high">
+  <img class="photo" src="{{ gimg(PH, lead) }}" alt="" width="1200" height="900" fetchpriority="high">
   {% for l in c.lines %}<p>{{ l }}</p>{% endfor %}
   {% if c.h2 %}<h2>{{ c.h2 }}</h2>{% endif %}
   {% for l in c.after %}<p>{{ l }}</p>{% endfor %}

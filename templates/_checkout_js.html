@@ -3,15 +3,17 @@
 (function () {
   var LEAD = {{ lead.id|tojson }};
   var PLANS = {{ plans|tojson }};
-  var FRONT = {{ front|tojson }};
-  var PRICES = {plan90: {{ products.plan90.price }}, plan30: {{ products.plan30.price }}, parabolas: {{ products.parabolas.price }}, oraciones: {{ products.oraciones.price }}};
+  var FRONT = {{ front|tojson }}, SOURCE = {{ ('oferta' if front == 'plan30' else 'resultado')|tojson }};
+  var INCLUDES = {{ {'completo': products.completo.includes}|tojson }};
+  var PRICES = {plan90: {{ products.plan90.price }}, plan30: {{ products.plan30.price }}, completo: {{ products.completo.price }}, parabolas: {{ products.parabolas.price }}, oraciones: {{ products.oraciones.price }}};
   var RETURN = {{ (cfg.BASE_URL ~ url_for('pago_retorno', lead_id=lead.id))|tojson }};
   var handle = null, started = false;
   var zone = document.getElementById('checkout-zone'), sticky = document.getElementById('sticky');
 
   function selected() {
     var keys = [FRONT];
-    document.querySelectorAll('.bump input[data-key]:checked').forEach(function (c) { keys.push(c.getAttribute('data-key')); });
+    var inc = INCLUDES[FRONT] || [];
+    document.querySelectorAll('.bump input[data-key]:checked').forEach(function (c) { var k = c.getAttribute('data-key'); if (inc.indexOf(k) < 0) keys.push(k); });
     return keys.filter(function (k) { return PLANS[k]; });
   }
   function total(keys) { return keys.reduce(function (s, k) { return s + PRICES[k]; }, 0); }
@@ -63,7 +65,7 @@
     try {
       var tok = await payments.createConfirmationToken({ billingDetails: { email: EMAIL } });
       var r = await fetch('/api/pagar/' + LEAD, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ confirmation_token: tok.confirmationToken, items: keys, front: FRONT, club: wantsClub() }) });
+        body: JSON.stringify({ confirmation_token: tok.confirmationToken, items: keys, front: FRONT, source: SOURCE, club: wantsClub() }) });
       var res = await r.json();
       if (!res.ok) { payFail(); return; }
       var done = RETURN + '?payment=' + encodeURIComponent(res.payment_id);
@@ -125,6 +127,15 @@
   }
   document.querySelectorAll('.go-btn').forEach(function (b) { b.addEventListener('click', openCheckout); });
   document.querySelectorAll('.bump input').forEach(function (c) { c.onchange = mount; });
+  // Selector de plan: cambia el producto principal y oculta los extras que ya incluye
+  function applyTier(v) {
+    FRONT = v;
+    document.querySelectorAll('.tier').forEach(function (t) { t.classList.toggle('sel', t.querySelector('input').value === v); });
+    var inc = INCLUDES[v] || [];
+    document.querySelectorAll('.bump[data-bump]').forEach(function (b) { b.style.display = inc.indexOf(b.getAttribute('data-bump')) >= 0 ? 'none' : ''; });
+    if (MODE === 'elements') { if (payments) mountElements(); else showTotal(selected()); } else if (started) mountEmbed();
+  }
+  document.querySelectorAll('.tier input').forEach(function (r) { r.onchange = function () { applyTier(r.value); }; });
 
   // Botón fijo en móvil: aparece al pasar el primer botón y se oculta mientras se ve el checkout
   var first = document.getElementById('go'), zoneVisible = false, pastFirst = false;

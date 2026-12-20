@@ -30,5 +30,6 @@
 </template>
 {% endblock %}
 {% block scripts %}
+<script>window.GIMG = {{ gendered_ready()|tojson }}; window.AGE_READY = window.GIMG.age;</script>
 <script src="{{ url_for('static', filename='js/quiz.js') }}"></script>
 {% endblock %}

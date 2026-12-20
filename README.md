@@ -55,8 +55,9 @@ flask --app app run --debug              # http://localhost:5000/quiz
 1. Новый проект → Deploy from repo (или `railway up` из папки). Добавь сервис **PostgreSQL**: `DATABASE_URL` подставится сам.
 2. Скопируй переменные из `.env.example` в Variables. Обязательно поменяй `SECRET_KEY` и `CRON_TOKEN`.
 3. Подключи домен, пропиши его в `BASE_URL` (https, без слэша в конце).
-4. **Cron для ежедневного письма:** отдельный Cron-сервис в Railway (или любой внешний cron) раз в день, например в 10:00 UTC (утро в LATAM):
-   `curl "https://ТВОЙ_ДОМЕН/cron/daily?token=CRON_TOKEN"`
+4. **Cron для ежедневного письма:** отдельный Cron-сервис в Railway (или любой внешний cron) **каждый час** (`0 * * * *`):
+   `curl "https://ТВОЙ_ДОМЕН/cron/daily?token=CRON_TOKEN&hourly=1"`
+   Письмо уходит в то время суток, которое человек выбрал в квизе (утро 7:00, полдень 12:00, вечер 20:00 по его часовому поясу). Без `hourly=1` всё уходит при первом запуске за день, как раньше.
 5. Воронка по шагам: `https://ТВОЙ_ДОМЕН/admin/stats?token=CRON_TOKEN`.
 
 ## Whop

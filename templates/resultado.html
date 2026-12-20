@@ -26,7 +26,7 @@
 </div>
 {% endif %}
 
-<img class="photo" src="{{ url_for('static', filename='img/hero-orden.webp') }}" alt="Mujer leyendo la Biblia con su plan en el celular" width="900" height="1125" fetchpriority="high" decoding="async">
+<img class="photo" src="{{ gimg('hero-orden', lead) }}" alt="Persona leyendo la Biblia con su plan en el celular" width="900" height="1125" fetchpriority="high" decoding="async">
 <p>Hola:</p>
 <p>Lo que vas a leer puede sonar un poco raro al principio.</p>
 <p>Pero al final todo va a tener sentido.</p>
@@ -38,7 +38,7 @@
 {% if a.pregunta_dificil in ('si', 'alguna') %}<p>Y cuando alguien te hace una pregunta sobre la Biblia, no sabes por dónde empezar a responder.</p>{% elif a.explicar in ('poco', 'no') %}<p>Y si alguien te pidiera explicar de qué trata la Biblia, no sabrías por dónde empezar.</p>{% endif %}
 <p>Y entonces pasa lo de siempre:</p>
 <p>{% if a.barrera == 'tiempo' %}Dices «cuando tenga tiempo». Y el tiempo no llega.{% elif a.barrera == 'empezar' %}Abres la Biblia… y no sabes por dónde empezar.{% elif a.barrera == 'dificil' %}Lees un capítulo… y lo cierras sin haber entendido qué quiso decir.{% else %}Empiezas con ganas en Génesis… y lo dejas en Levítico.{% endif %}</p>
-<img class="photo" src="{{ url_for('static', filename='img/problema-confusion.webp') }}" alt="Hombre confundido frente a una Biblia llena de marcadores" width="900" height="1125" loading="lazy" decoding="async">
+<img class="photo" src="{{ gimg('problema-confusion', lead) }}" alt="Persona confundida frente a una Biblia llena de marcadores" width="900" height="1125" loading="lazy" decoding="async">
 <p>Y te sientes culpable.</p>
 <p class="big">No es tu culpa.</p>
 <p>Nadie te dijo esto:</p>
@@ -96,11 +96,26 @@
   <li>Cómo termina la Biblia exactamente donde empezó. <span class="muted">(Día 90)</span></li>
 </ul>
 
+
+<h2>¿Para quién es este plan?</h2>
+{% set PQ = [
+  ('acercarme', '🙏', 'Si quieres acercarte a Dios y nunca leíste la Biblia completa'),
+  ('constancia', '🔁', 'Si empezaste muchas veces y lo dejaste a mitad de camino'),
+  ('familia', '👨‍👩‍👧', 'Padres y abuelos que quieren enseñar la Biblia en casa'),
+  ('liderar', '👥', 'Líderes de célula, maestros y servidores de la iglesia'),
+  ('responder', '💬', 'Si te hacen preguntas sobre tu fe y quieres saber responder'),
+  ('nuevo', '🌱', 'Nuevos creyentes que quieren empezar con buen pie')] %}
+<div class="pq">
+  {% for k, ico, txt in PQ %}
+  <div class="pq-card{{ ' me' if (k == lead.goal or (k == 'constancia' and a.barrera == 'constancia')) }}"><span>{{ ico }}</span><p>{{ txt }}</p>{% if k == lead.goal or (k == 'constancia' and a.barrera == 'constancia') %}<em>Como tú</em>{% endif %}</div>
+  {% endfor %}
+</div>
+
 <h2>Y esto es lo que NO necesitas</h2>
 <p>No necesitas saber griego ni hebreo.</p>
 <p>No necesitas haber ido a un seminario.</p>
 <p>No necesitas una hora libre al día.</p>
-<img class="photo" src="{{ url_for('static', filename='img/en-camino.webp') }}" alt="Mujer leyendo su plan en el celular dentro del autobús" width="900" height="1125" loading="lazy" decoding="async">
+<img class="photo" src="{{ gimg('en-camino', lead) }}" alt="Persona leyendo su plan en el celular dentro del autobús" width="900" height="1125" loading="lazy" decoding="async">
 <p>No necesitas haber leído la Biblia completa antes.</p>
 <p>No necesitas descargar nada de la tienda de apps.</p>
 <p>Necesitas tu Biblia. {{ mins }} minutos. Y el orden.</p>

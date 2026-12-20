@@ -1,10 +1,32 @@
 <div id="checkout-zone" style="display:none">
   <h2>Completa tu pedido</h2>
+  {% if front == 'plan90' and plans.completo %}
+  {% set T = {
+    'plan30': ('Primeros 30 días', '', 'De la Creación a la salida de Egipto. Con la guía y el registro de regalo.', 'book-plan30.webp', 30),
+    'plan90': ('Plan de 90 días', 'Recomendado', 'Toda la Biblia, en orden, de la Creación al Apocalipsis. Con los 2 regalos.', 'book-plan90.webp', 90),
+    'completo': ('Plan Completo', 'Mejor valor', 'El plan de 90 días + el plan en audio + 40 parábolas explicadas + 365 oraciones. Por separado: $' ~ '%.0f'|format(products.completo.compare_at) ~ '.', 'bundle-completo.webp', 90)} %}
+  <p class="tiers-h">Elige tu plan</p>
+  <div class="tiers" role="radiogroup">
+    {% for k in cfg.TIERS if plans[k] %}
+    <label class="tier{{ ' sel' if k == 'plan90' }}">
+      <input type="radio" name="tier" value="{{ k }}"{% if k == 'plan90' %} checked{% endif %}>
+      <img src="{{ url_for('static', filename='img/' ~ T[k][3]) }}" alt="" width="60" height="80" loading="lazy">
+      <span class="tier-body">
+        <span class="tier-top"><b>{{ T[k][0] }}</b>{% if T[k][1] %}<span class="tier-tag{{ ' best' if k == 'completo' }}">{{ T[k][1] }}</span>{% endif %}</span>
+        <span class="tier-desc">{{ T[k][2] }}</span>
+      </span>
+      <span class="tier-price"><b>${{ '%.0f'|format(products[k].price) }}</b><small>{{ (products[k].price / T[k][4] * 100)|round|int }} ¢/día</small></span>
+    </label>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% if not (front == 'plan90' and plans.completo) %}
   <img class="viz" src="{{ url_for('static', filename='img/' ~ ('bundle-oferta.webp' if front == 'plan30' else 'bundle-plan90.webp')) }}" alt="" width="1080" height="787" decoding="async" style="max-width:340px;margin:4px auto 6px">
-  <label class="bump"><input type="checkbox" data-key="parabolas"><img class="bump-thumb" src="{{ url_for('static', filename='img/book-parabolas.webp') }}" alt="" width="62" height="90">
+{% endif %}
+  <label class="bump" data-bump="parabolas"><input type="checkbox" data-key="parabolas"><img class="bump-thumb" src="{{ url_for('static', filename='img/book-parabolas.webp') }}" alt="" width="62" height="90">
     <span><b>Sí, agrega «{{ products.parabolas.name }}» por solo ${{ '%.0f'|format(products.parabolas.price) }}</b>
     <span class="small muted">El sembrador. Los talentos. Las diez vírgenes. Conoces las historias; aquí está qué quiso decir Jesús en cada una y cómo vivirla hoy.{% if cfg.SHOW_COMPARE_AT %} Normalmente ${{ '%.0f'|format(products.parabolas.compare_at) }}.{% endif %}</span></span></label>
-  <label class="bump"><input type="checkbox" data-key="oraciones"><img class="bump-thumb" src="{{ url_for('static', filename='img/book-oraciones.webp') }}" alt="" width="62" height="90">
+  <label class="bump" data-bump="oraciones"><input type="checkbox" data-key="oraciones"><img class="bump-thumb" src="{{ url_for('static', filename='img/book-oraciones.webp') }}" alt="" width="62" height="90">
     <span><b>Agrega «{{ products.oraciones.name }}» por ${{ '%.0f'|format(products.oraciones.price) }}</b>
     <span class="small muted">Para las mañanas en que no sabes qué decirle a Dios: una oración breve con su versículo, para cada día del año.</span></span></label>
   {% if plans.club %}

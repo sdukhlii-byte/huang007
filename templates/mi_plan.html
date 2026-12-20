@@ -55,7 +55,7 @@
 </div>
 {% elif club == 'offer' and (today >= 60 or not locked and today >= 45) %}
 <div class="card unlock">
-  <img class="photo" src="{{ url_for('static', filename='img/oto-club.webp') }}" alt="" width="1200" height="900" loading="lazy" style="margin-top:0">
+  <img class="photo" src="{{ gimg('oto-club', lead) }}" alt="" width="1200" height="900" loading="lazy" style="margin-top:0">
   <span class="badge">¿Y después del día 90?</span>
   <h2 style="margin-top:8px">Un plan nuevo cada mes</h2>
   <p>Cuando termines, no vuelvas a abrir la Biblia al azar. El Club abre cada mes un plan nuevo de 30 días. Este mes: «{{ club_month.titulo }}».</p>

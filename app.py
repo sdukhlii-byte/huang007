@@ -124,6 +124,9 @@ def start_club(lead):
 def grant(lead, keys):
     s = Session()
     have = set(lead.product_keys)
+    keys = list(keys)
+    for key in list(keys):  # un paquete entrega también sus productos incluidos
+        keys += [k for k in config.PRODUCTS.get(key, {}).get("includes", []) if k not in keys]
     for key in keys:
         if key in config.PRODUCTS and key not in have:
             s.add(Entitlement(lead_id=lead.id, product_key=key))
@@ -186,6 +189,37 @@ def day_number(lead):
 
 
 # ---------------------------------------------------------------- páginas públicas
+
+# Fotos según el género elegido en el quiz: «nombre-h.webp» (hombre) o «nombre-m.webp» (mujer),
+# y si esa versión no existe, la foto de siempre.
+IMG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "img")
+
+
+def gender_of(lead):
+    g = (lead.answers or {}).get("genero") if lead is not None else None
+    return g if g in ("h", "m") else None
+
+
+@app.template_global()
+def gimg(base, lead=None):
+    g = gender_of(lead)
+    if g and os.path.exists(os.path.join(IMG_DIR, f"{base}-{g}.webp")):
+        return url_for("static", filename=f"img/{base}-{g}.webp")
+    return url_for("static", filename=f"img/{base}.webp")
+
+
+@app.template_global()
+def gendered_ready():
+    """Bases con versión de hombre y de mujer, para el quiz (JS)."""
+    names = os.listdir(IMG_DIR)
+    out = {"h": [], "m": []}
+    for n in names:
+        for g in ("h", "m"):
+            if n.endswith(f"-{g}.webp") and not n.startswith("edad-"):
+                out[g].append(n[: -len(f"-{g}.webp")])
+    out["age"] = [g for g in ("h", "m") if all(f"edad-{g}-{a}.webp" in names for a in ("18-34", "35-44", "45-54", "55"))]
+    return out
+
 
 @app.get("/")
 def home():
@@ -289,9 +323,10 @@ def api_pagar(lead_id):
     lead = get_lead(lead_id)
     data = request.get_json(force=True, silent=True) or {}
     front = data.get("front") if data.get("front") in config.FRONTS else "plan90"
-    if front == "plan30" and not downsell_open(lead):
+    if front == "plan30" and data.get("source") == "oferta" and not downsell_open(lead):
         return jsonify({"ok": False, "error": "expired"}), 410
-    keys = [front] + [k for k in config.BUMPS if k in (data.get("items") or [])]
+    included = config.PRODUCTS[front].get("includes", [])
+    keys = [front] + [k for k in config.BUMPS if k in (data.get("items") or []) and k not in included]
     plan_ids = [config.whop_plan_id(k) for k in keys]
     if not all(plan_ids):
         return jsonify({"ok": False, "error": "not_configured"}), 400
@@ -781,6 +816,19 @@ UNLOCK_SUBJECTS = {
     40: "Último aviso: tu plan sigue abierto en el día 31",
 }
 
+# Hora local preferida para la lectura diaria (pregunta «momento» del quiz).
+PREF_HOUR = {"manana": 7, "traslado": 7, "mediodia": 12, "noche": 20}
+
+
+def local_hour(lead):
+    from zoneinfo import ZoneInfo
+    tz = (lead.answers or {}).get("tz") or "America/Mexico_City"
+    try:
+        return datetime.now(ZoneInfo(tz)).hour
+    except Exception:
+        return datetime.now(ZoneInfo("America/Mexico_City")).hour
+
+
 @app.get("/cron/daily")
 def cron_daily():
     if request.args.get("token") != config.CRON_TOKEN:
@@ -802,6 +850,9 @@ def cron_daily():
                     track(lead.id, step)
                     unlock += 1
         if n <= (lead.last_daily_sent or 0) or n > total:
+            continue
+        # Con el cron cada hora (?hourly=1) la lectura sale a la hora que eligió en el quiz.
+        if request.args.get("hourly") == "1" and local_hour(lead) < PREF_HOUR.get((lead.answers or {}).get("momento"), 7):
             continue
         d = content.day(lead.canon, n)
         html = render_template("email/diario.html", lead=lead, d=d, n=n)

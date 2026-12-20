@@ -63,6 +63,13 @@ PRODUCTS = {
         "short": "Tu plan de 90 días",
         "price": 15.00, "compare_at": 37.00, "role": "front",
     },
+    "completo": {
+        "name": "Plan Completo: 90 días + audio + 40 parábolas + 365 oraciones",
+        "short": "Plan Completo",
+        "price": 27.00, "compare_at": 44.00, "role": "front",
+        # Al comprarlo se entregan estos productos (por separado suman $44).
+        "includes": ["plan90", "audio", "parabolas", "oraciones"],
+    },
     "plan30": {
         "name": "Plan Bíblico: los primeros 30 días (de la Creación al Éxodo)",
         "short": "Tus primeros 30 días",
@@ -116,7 +123,8 @@ PRODUCTS = {
 }
 
 BUMPS = ["parabolas", "oraciones"]
-FRONTS = ["plan90", "plan30"]          # productos que abren el embudo (el segundo es el downsell del frente)
+FRONTS = ["plan90", "plan30", "completo"]  # productos que abren el embudo (plan30 también es el downsell del frente)
+TIERS = ["plan30", "plan90", "completo"]   # selector de planes en la página de resultado
 PLAN_KEYS = ["plan90", "plan30", "plan_resto"]
 CLUB = "club"                           # suscripción mensual (plan recurrente en Whop: WHOP_PLAN_CLUB)
 DOWNSELL_DAYS = 30                      # días que incluye plan30

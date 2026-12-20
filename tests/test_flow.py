@@ -30,7 +30,9 @@ from services import content, whop  # noqa: E402
 
 ANSWERS = {"tradicion": "evangelico", "edad": "45-54", "frecuencia": "rara", "entiendes": "partes",
            "barrera": "dificil", "objetivo": "liderar", "q_libros": "66", "q_cartas": "pablo",
-           "q_mar": "genesis", "minutos": "15", "compromiso": "si"}
+           "q_mar": "genesis", "minutos": "15", "compromiso": "si",
+           "duda": "google", "explicar": "poco", "pregunta_dificil": "si", "dificultades": ["estres", "culpa", "soledad"],
+           "ejemplo": "hijos", "cambio": ["historia", "orar"]}
 
 
 def webhook(client, pay_id, lead_id, plan_ids, amount, kind="front", member="mber_1", pm="payt_1"):
@@ -253,7 +255,7 @@ class FlowTest(unittest.TestCase):
         ev.created_at = ev.created_at - timedelta(hours=49)
         s.commit()
         self.assertIn(f"/resultado/{lid2}", self.c.get(f"/oferta/{lid2}").headers["Location"])
-        r = self.c.post(f"/api/pagar/{lid2}", json={"confirmation_token": "c", "front": "plan30"})
+        r = self.c.post(f"/api/pagar/{lid2}", json={"confirmation_token": "c", "front": "plan30", "source": "oferta"})
         self.assertEqual(r.status_code, 410)
 
     def test_08_club_subscription(self):
@@ -359,3 +361,45 @@ class FlowTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TierTest(unittest.TestCase):
+    def test_10_plan_completo(self):
+        """El Plan Completo entrega el plan de 90 días, el audio y los dos extras; no se cobran bumps incluidos."""
+        os.environ["WHOP_PLAN_COMPLETO"] = "plan_completo"
+        c = app.test_client()
+        lid = c.post("/api/lead", json={"answers": ANSWERS, "email": "tier@example.com"}).get_json()["lead_id"]
+        page = c.get(f"/resultado/{lid}").get_data(as_text=True)
+        self.assertIn('value="completo"', page)
+        with mock.patch.object(whop, "create_front_payment", return_value={"ok": True, "payment_id": "pay_t", "client_secret": "cs"}) as m:
+            r = c.post(f"/api/pagar/{lid}", json={"confirmation_token": "c", "front": "completo", "items": ["parabolas", "oraciones"]})
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(m.call_args.kwargs["plan_ids"], ["plan_completo"])
+        webhook(c, "pay_tier", lid, ["plan_completo"], 27, member="mber_t", pm="payt_t")
+        Session().expire_all()
+        lead = Session().get(Lead, lid)
+        self.assertTrue({"completo", "plan90", "audio", "parabolas", "oraciones"} <= set(lead.product_keys))
+        self.assertEqual(lead.plan_days, 90)
+
+
+class PwaTest(unittest.TestCase):
+    def test_09_pwa(self):
+        c = app.test_client()
+        r = c.post("/api/lead", json={"answers": {**ANSWERS, "genero": "m"}, "email": "pwa@example.com"})
+        lid = r.get_json()["lead_id"]
+        webhook(c, "pay_pwa", lid, ["plan_front"], 15, member="mber_pwa", pm="payt_pwa")
+        Session().expire_all()
+        t = Session().get(Lead, lid).access_token
+        m = c.get(f"/mi-plan/{t}/manifest.webmanifest")
+        self.assertEqual(m.status_code, 200)
+        self.assertEqual(m.get_json()["start_url"], f"/mi-plan/{t}?app=1")
+        self.assertEqual(c.get("/mi-plan/nope/manifest.webmanifest").status_code, 404)
+        sw = c.get("/sw.js")
+        self.assertEqual(sw.status_code, 200)
+        self.assertEqual(sw.headers.get("Service-Worker-Allowed"), "/")
+        self.assertEqual(c.get("/offline").status_code, 200)
+        self.assertEqual(c.get(f"/mi-plan/{t}/hoy").status_code, 302)
+        page = c.get(f"/mi-plan/{t}").get_data(as_text=True)
+        self.assertIn('rel="manifest"', page)
+        self.assertIn('id="install"', page)
+        self.assertNotIn('rel="manifest"', c.get("/quiz").get_data(as_text=True))
