@@ -192,3 +192,93 @@ details.faq[open] summary::after { content: "–"; }
 .book { display: block; width: 62%; max-width: 280px; height: auto; margin: 10px auto 16px; }
 .book-sm { width: 70px; height: auto; flex: none; }
 .row-thumb { display: flex; gap: 12px; align-items: center; }
+.big-quote { font-family: Georgia, "Times New Roman", serif; font-size: 1.25rem; line-height: 1.45; margin: 10px 0 16px; }
+.pf-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; align-items: baseline; }
+.pf-row span { color: var(--muted); }
+.pf-row b { text-align: right; }
+.card.profile .level { margin: 8px 0 4px; }
+.pf-scale { display: flex; justify-content: space-between; font-size: .75rem; color: var(--muted); }
+.pf-check { display: flex; gap: 10px; padding: 6px 0; font-size: .95rem; }
+.pf-check i { font-style: normal; font-weight: 800; width: 18px; flex: none; }
+.pf-check.ok i { color: var(--good); }
+.pf-check.ko i { color: var(--warn); }
+.screen > #next[disabled] { opacity: .45; }
+
+.ticker { background: var(--accent); color: #fff; overflow: hidden; white-space: nowrap; font-size: .82rem; font-weight: 600; }
+.ticker-in { display: inline-block; padding: 7px 0; animation: tick 28s linear infinite; }
+.ticker-in span { margin: 0 18px; }
+@keyframes tick { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .ticker-in { animation: none; } }
+.bonus { display: flex; gap: 14px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin: 10px 0; }
+.bonus img { width: 96px; height: auto; flex: none; }
+.bonus p { margin: 4px 0 0; font-size: .95rem; color: var(--muted); }
+
+.quiz-img.loader-img { height: 170px; object-fit: cover; object-position: 50% 18%; }
+.sheet { position: fixed; inset: 0; background: rgba(35,34,42,.38); display: flex; align-items: flex-end; justify-content: center; z-index: 50; animation: fadein .2s ease-out; }
+.sheet-in { width: 100%; max-width: 560px; background: #fff; border-radius: 20px 20px 0 0; padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px rgba(0,0,0,.15); animation: up .25s ease-out; }
+.sheet-in p { margin: 8px 0 12px; font-size: 1.05rem; }
+@keyframes up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+
+.pills { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 4px 0 12px; }
+.pills span { background: #f1e6d6; color: var(--accent); border-radius: 999px; padding: 6px 12px; font-size: .82rem; font-weight: 600; }
+h1.start-h1 { text-align: center; font-size: 1.62rem; line-height: 1.2; }
+.screen h1.start-h1 + p.muted { text-align: center; }
+.legal { margin: 14px 0 0; }
+
+/* ---------- App instalada (PWA) ---------- */
+.tabbar { display: none; }
+.is-app .tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: rgba(255,255,255,.97);
+  border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); backdrop-filter: blur(8px); }
+.tabbar a { flex: 1; text-align: center; text-decoration: none; color: var(--muted); font-size: .72rem; font-weight: 600; padding: 4px 0; }
+.tabbar a span { display: block; font-size: 1.25rem; line-height: 1.3; }
+.tabbar a.on { color: var(--accent); }
+.is-app body { padding-top: env(safe-area-inset-top); }
+.is-app .wrap { padding-bottom: 90px; }
+.is-app footer.site, .is-app .install { display: none; }
+.install { display: none; gap: 14px; align-items: flex-start; }
+.install.show { display: flex; }
+.install img { width: 56px; height: 56px; border-radius: 14px; flex: none; }
+.install > div > b { display: block; }
+.install .btn { width: auto; padding: 10px 16px; margin: 8px 0 0; font-size: .95rem; }
+.ios-steps { margin: 8px 0 0; padding-left: 20px; font-size: .95rem; }
+.ios-steps li { margin: 4px 0; }
+.share-ico { display: inline-block; width: 18px; height: 18px; vertical-align: -3px; }
+
+/* ---------- Marca ---------- */
+.brand img { height: 34px; width: auto; display: block; }
+
+/* ---------- Quiz con tipografía grande, tipo app ---------- */
+.wrap.quiz { padding-top: 8px; padding-bottom: 110px; }
+.qhead { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 4px 0 8px; }
+.qhead img { height: 36px; width: auto; justify-self: center; }
+.qhead .back { color: var(--ink); padding: 6px; display: flex; }
+.quiz .progress { height: 7px; margin: 6px 0 22px; }
+.quiz .progress > div { background: var(--accent); }
+.quiz .screen h1 { font-size: 1.95rem; line-height: 1.18; text-align: center; letter-spacing: -.015em; margin: .2em 0 .45em; }
+.quiz .screen > p, .quiz .screen h1 + p.muted { font-size: 1.15rem; line-height: 1.5; text-align: center; }
+.quiz .sec-label { text-align: center; }
+.quiz .opts { gap: 12px; margin-top: 18px; }
+.quiz .opt { min-height: 74px; font-size: 1.2rem; border-radius: 18px; padding: 16px 20px; border-width: 1.5px; position: relative; }
+.quiz .opt .emoji { display: none; }
+.quiz .opt > span:last-child { flex: 1; padding-right: 40px; }
+.quiz .opts:not(.grid) .opt::after { content: ""; position: absolute; right: 18px; top: 50%; width: 26px; height: 26px; margin-top: -13px;
+  border: 2px solid #d6cdbf; border-radius: 50%; background: #fff; box-sizing: border-box; }
+.quiz .opts.multi .opt::after { border-radius: 8px; }
+.quiz .opts:not(.grid) .opt.sel::after { border-color: var(--accent); background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/16px no-repeat; }
+.quiz .opt.with-thumb { padding: 8px 20px 8px 8px; }
+.quiz .opt.with-thumb img { width: 70px; height: 70px; border-radius: 12px; }
+.quiz .opt.card-img span { font-size: 1.12rem; padding: 10px 12px; }
+.quiz .btn { min-height: 62px; font-size: 1.25rem; border-radius: 16px; }
+.quiz .screen #next { position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: auto;
+  max-width: 528px; margin: 0 auto; z-index: 30; box-shadow: 0 8px 22px rgba(60,35,10,.25); }
+.quiz .screen.info h1 { margin-top: .6em; }
+.quiz .round-img { display: block; width: 74%; max-width: 300px; aspect-ratio: 1; object-fit: cover; border-radius: 50%; margin: 8px auto 14px; box-shadow: var(--shadow); }
+.quiz .screen.welcome > p { font-size: 1.2rem; }
+.quiz input[type=email], .quiz input[type=tel] { font-size: 1.15rem; padding: 18px 16px; border-radius: 16px; }
+body:not([data-step="0"]) .wrap.quiz footer.site { display: none; }
+.quiz .pills span { font-size: .9rem; }
+.quiz h1.start-h1 { font-size: 2rem; }
+.quiz .opt.card-img { padding: 0; min-height: 0; border-radius: 18px; }
+.quiz .opt.card-img > span:last-child { padding: 10px 12px; flex: none; }
+.quiz .opt.card-img span b { font-size: 1.2rem; }
