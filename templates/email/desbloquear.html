@@ -1,4 +1,5 @@
 <div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;color:#23222a;line-height:1.55">
+  <img src="{{ cfg.BASE_URL }}{{ url_for('static', filename='img/email-header.jpg') }}" alt="{{ cfg.BRAND }}" width="520" height="173" style="display:block;width:100%;max-width:520px;height:auto;border-radius:10px;margin:0 0 14px">
   <p style="color:#7a4a1f;font-weight:bold">{{ cfg.BRAND }}</p>
   {% if n < 30 %}
   <h2>Te quedan {{ 30 - n }} días de tu plan. Después vienen 60 más.</h2>

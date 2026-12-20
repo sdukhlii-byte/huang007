@@ -113,9 +113,13 @@
 <span class="badge">{{ c.kicker }}</span>
 <div class="letter">
   <h1>{{ c.title }}</h1>
+  {% set PH = {'kit_lider': 'oto-kit-lider', 'kit_lider_lite': 'oto-kit-lider', 'ninos': 'oto-ninos', 'ninos_lite': 'oto-ninos', 'audio': 'oto-audio', 'club': 'oto-club'}[key] %}
+  <img class="photo" src="{{ url_for('static', filename='img/' ~ PH ~ '.webp') }}" alt="" width="1200" height="900" fetchpriority="high">
   {% for l in c.lines %}<p>{{ l }}</p>{% endfor %}
   {% if c.h2 %}<h2>{{ c.h2 }}</h2>{% endif %}
   {% for l in c.after %}<p>{{ l }}</p>{% endfor %}
+  {% set VIZ = {'kit_lider': ('pdf-kit.webp', 1080, 623), 'kit_lider_lite': ('pdf-kit.webp', 1080, 623), 'ninos': ('pdf-ninos.webp', 1080, 623), 'ninos_lite': ('pdf-ninos.webp', 1080, 623), 'audio': ('phone-audio.webp', 600, 1176), 'club': ('phone-club.webp', 600, 1176)}[key] %}
+  <img class="viz{{ ' phone' if VIZ[2] > VIZ[1] }}" src="{{ url_for('static', filename='img/' ~ VIZ[0]) }}" alt="{{ product.name }}" width="{{ VIZ[1] }}" height="{{ VIZ[2] }}" decoding="async">
   <p><b>{{ c.sample_title }}</b></p>
   <div class="sample">
   {% if key in ('kit_lider', 'kit_lider_lite') %}
@@ -142,6 +146,7 @@
   </div>
 </div>
 <div class="card">
+  <img class="book" src="{{ url_for('static', filename='img/book-' ~ key ~ '.webp') }}" alt="{{ product.name }}" width="621" height="900" loading="lazy">
   <h3 style="margin-top:0">{{ product.name }}</h3>
   <ul class="ticks">{% for b in c.bullets %}<li>{{ b }}</li>{% endfor %}</ul>
   <div class="price">{% if cfg.SHOW_COMPARE_AT %}<span class="old">${{ '%.0f'|format(product.compare_at) }}</span>{% endif %}<span class="now">${{ ('%.2f' if product.recurring else '%.0f')|format(product.price) }}</span>{% if product.recurring %}<span class="small muted"> al mes</span>{% endif %}</div>
@@ -156,6 +161,7 @@
 <p class="err center" id="err"></p>
 <div id="whop-checkout" style="display:none;margin-top:14px"></div>
 <div class="guarantee">
+  <img class="seal" src="{{ url_for('static', filename='img/sello-garantia.webp') }}" alt="" width="86" height="86" loading="lazy">
   <b>Garantía de {{ G }} días, también aquí.</b>
   <p class="small" style="margin:.4em 0 0">Si no te sirve, nos escribes dentro de los {{ G }} días y te devolvemos este pago. Sin preguntas.</p>
 </div>

@@ -5,6 +5,10 @@
 <a href="{{ url_for('mi_plan', token=lead.access_token) }}" class="small">← Mi plan</a>
 {% if error %}<div class="card" style="border-color:#b33a2c">El pago no se completó. Puedes intentarlo de nuevo.</div>{% endif %}
 <h1>{{ product.name }}</h1>
+{% set VIZ = {'parabolas': ('pdf-parabolas.webp', 1080, 623), 'oraciones': ('pdf-oraciones.webp', 1080, 623), 'kit_lider': ('pdf-kit.webp', 1080, 623), 'kit_lider_lite': ('pdf-kit.webp', 1080, 623), 'ninos': ('pdf-ninos.webp', 1080, 623), 'ninos_lite': ('pdf-ninos.webp', 1080, 623), 'audio': ('phone-audio.webp', 600, 1176), 'club': ('phone-club.webp', 600, 1176), 'plan_resto': ('pdf-plan90.webp', 1080, 623)}.get(key) %}
+{% if key == 'plan_resto' %}<img class="photo" src="{{ url_for('static', filename='img/desbloquear-31-90.webp') }}" alt="" width="1200" height="800">{% endif %}
+<img class="book" src="{{ url_for('static', filename='img/book-' ~ key ~ '.webp') }}" alt="{{ product.name }}" width="621" height="900" decoding="async">
+{% if VIZ %}<img class="viz{{ ' phone' if VIZ[2] > VIZ[1] }}" src="{{ url_for('static', filename='img/' ~ VIZ[0]) }}" alt="{{ product.name }}" width="{{ VIZ[1] }}" height="{{ VIZ[2] }}" loading="lazy" decoding="async">{% endif %}
 {% if preview %}
 <p>Ya recorriste de la Creación al Éxodo. Esto es lo que sigue:</p>
 <div class="card"><ul class="fasc">

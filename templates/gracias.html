@@ -4,6 +4,7 @@
 {% block body %}
 <span class="badge">Pedido completado</span>
 <h1>{% if lead.plan_days and lead.plan_days < 90 %}¡Te damos la bienvenida a tus primeros 30 días del Plan Bíblico!{% else %}¡Te damos la bienvenida a tu Plan Bíblico de 90 días!{% endif %}</h1>
+<img class="photo" src="{{ url_for('static', filename='img/gracias-bienvenida.webp') }}" alt="" width="1200" height="800" fetchpriority="high">
 <p>Te enviamos un correo a <b>{{ lead.email }}</b> con tu enlace de acceso. Guárdalo: es tu llave personal.</p>
 <div class="card" id="box">
   <p id="wait" class="muted">Estamos confirmando tu pago… esto tarda unos segundos.</p>

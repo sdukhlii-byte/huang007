@@ -5,6 +5,8 @@
 {% block body %}
 <a href="{{ url_for('mi_plan', token=t) }}" class="small">← Mi plan</a>
 {% if canceled %}<div class="card">Recibimos tu baja. No habrá más cobros y conservas el acceso hasta el final del periodo que ya pagaste.</div>{% endif %}
+{% set CC = {1: 'club-salmos', 2: 'club-sermon'}.get(cur.n, 'club') %}
+<img class="book" src="{{ url_for('static', filename='img/book-' ~ CC ~ '.webp') }}" alt="" width="614" height="900" style="max-width:190px">
 <span class="badge">Club · mes {{ cur.n }}</span>
 <h1>{{ cur.titulo }}</h1>
 <p class="muted">{{ cur.subtitulo }}</p>

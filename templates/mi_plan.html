@@ -26,6 +26,7 @@
 
 {% if locked and cfg.whop_plan_id('plan_resto') %}
 <div class="card unlock">
+  <img class="photo" src="{{ url_for('static', filename='img/desbloquear-31-90.webp') }}" alt="" width="1200" height="800" loading="lazy" style="margin-top:0">
   <span class="badge">Días 31 a 90 bloqueados</span>
   <h2 style="margin-top:8px">La historia sigue: {{ days[30].titulo }}, David, los profetas, Jesús</h2>
   <p>Tienes los primeros 30 días. Faltan 60: la tierra prometida, los reyes, el exilio, los evangelios y el Apocalipsis.</p>
@@ -35,6 +36,8 @@
 
 {% if club == 'on' %}
 <div class="card unlock">
+  {% set CC = {1: 'club-salmos', 2: 'club-sermon'}.get(club_month.n, 'club') %}
+  <img class="book" src="{{ url_for('static', filename='img/book-' ~ CC ~ '.webp') }}" alt="" width="614" height="900" loading="lazy" style="max-width:170px">
   <span class="badge">Club · mes {{ club_month.n }}</span>
   <h2 style="margin-top:8px">{{ club_month.titulo }}</h2>
   <p>{{ club_month.subtitulo }}</p>
@@ -42,6 +45,7 @@
 </div>
 {% elif club == 'offer' and (today >= 60 or not locked and today >= 45) %}
 <div class="card unlock">
+  <img class="photo" src="{{ url_for('static', filename='img/oto-club.webp') }}" alt="" width="1200" height="900" loading="lazy" style="margin-top:0">
   <span class="badge">¿Y después del día 90?</span>
   <h2 style="margin-top:8px">Un plan nuevo cada mes</h2>
   <p>Cuando termines, no vuelvas a abrir la Biblia al azar. El Club abre cada mes un plan nuevo de 30 días. Este mes: «{{ club_month.titulo }}».</p>
@@ -54,11 +58,12 @@
 <div class="card">
   <h2 style="margin-top:0">Tus materiales</h2>
   {% for k in extras %}
-  <div class="item">
-    <b>{{ products[k].name }}</b><br>
+  <div class="item row-thumb">
+    <img class="book-sm" src="{{ url_for('static', filename='img/book-' ~ k ~ '.webp') }}" alt="" width="70" height="101" loading="lazy">
+    <div><b>{{ products[k].name }}</b><br>
     <a href="{{ url_for('producto', token=t, key=k) }}">Abrir</a>
     {% if k != 'audio' %} · <a href="{{ url_for('descargar_pdf', token=t, key=k) }}">PDF</a>{% endif %}
-  </div>
+  </div></div>
   {% endfor %}
 </div>
 {% endif %}
@@ -72,13 +77,15 @@
 <div class="card">
   <h3 style="margin-top:0">También te puede ayudar</h3>
   {% if club == 'offer' %}
-  <div class="item"><b>{{ products.club.name }}</b> · ${{ '%.2f'|format(products.club.price) }} al mes<br>
-    <a href="{{ url_for('comprar', token=t, key='club') }}">Ver el Club →</a></div>
+  <div class="item row-thumb"><img class="book-sm" src="{{ url_for('static', filename='img/book-club.webp') }}" alt="" width="70" height="101" loading="lazy">
+    <div><b>{{ products.club.name }}</b> · ${{ '%.2f'|format(products.club.price) }} al mes<br>
+    <a href="{{ url_for('comprar', token=t, key='club') }}">Ver el Club →</a></div></div>
   {% endif %}
   {% for k in offers %}
-  <div class="item"><b>{{ products[k].name }}</b> · ${{ '%.0f'|format(products[k].price) }}
+  <div class="item row-thumb"><img class="book-sm" src="{{ url_for('static', filename='img/book-' ~ k ~ '.webp') }}" alt="" width="70" height="101" loading="lazy">
+    <div><b>{{ products[k].name }}</b> · ${{ '%.0f'|format(products[k].price) }}
     {% if cfg.whop_plan_id(k) %}<br><a href="{{ url_for('comprar', token=t, key=k) }}">{{ 'Agregar con un clic' if has_card else 'Agregar' }} →</a>{% endif %}
-  </div>
+  </div></div>
   {% endfor %}
 </div>
 {% endif %}
