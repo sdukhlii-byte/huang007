@@ -351,7 +351,15 @@ def oto(step, lead_id):
     if lead.owns(key) or (step == "1d" and lead.owns(oto_products(lead)["1"])):
         return redirect(next_oto_url(lead, step, accepted=True))
     track(lead.id, f"oto_{step}_view", product=key)
-    return render_template("oto.html", lead=lead, step=step, key=key, product=config.PRODUCTS[key],
+    if key in ("kit_lider", "kit_lider_lite"):
+        sample = content.estudios()[0]
+    elif key in ("ninos", "ninos_lite"):
+        sample = content.historias()[0]
+    elif key == config.CLUB:
+        sample = content.club_months()[0]["days"][0]
+    else:
+        sample = content.day(lead.canon, 1)
+    return render_template("oto.html", lead=lead, step=step, key=key, product=config.PRODUCTS[key], sample=sample,
                            plan_id=config.whop_plan_id(key), payment=request.args.get("payment", ""),
                            error=request.args.get("error"))
 

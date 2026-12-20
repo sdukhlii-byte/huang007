@@ -39,14 +39,14 @@
 <p><span class="hl">La Biblia no está escrita en orden cronológico.</span></p>
 <p>Los profetas hablan en medio de la historia de los reyes, pero están cientos de páginas después.</p>
 <p>Los salmos de David están lejos de la vida de David.</p>
-<p>Job probablemente vivió en tiempos de Abraham, y está a la mitad del libro.</p>
+<p>Job probablemente vivió en tiempos de Abraham, y su libro está a la mitad de la Biblia.</p>
 <p>Leerla de la página 1 a la última es como ver una serie con los capítulos mezclados.</p>
 <p>Claro que te pierdes.</p>
 
 <h2>Esto NO es lo que te voy a proponer</h2>
 <ul class="no">
   <li>No es otro devocional de un versículo suelto al día.</li>
-  <li>No es «la Biblia en un año» (ese que se abandona en febrero).</li>
+  <li>No es «la Biblia en un año» (ese plan que casi todos abandonan en febrero).</li>
   <li>No es un curso de teología con palabras en griego.</li>
   <li>No es una app que te manda 12 notificaciones.</li>
 </ul>
@@ -107,7 +107,7 @@
 <div class="price">{% if cfg.SHOW_COMPARE_AT %}<span class="old">${{ '%.0f'|format(products.plan90.compare_at) }}</span>{% endif %}<span class="now">${{ price }}</span></div>
 <p class="center">Una sola vez.</p>
 <p>Son unos {{ (products.plan90.price / 90 * 100)|round|int }} centavos por día.</p>
-<p>Sin suscripción. Sin cobros automáticos. Sin letra pequeña.</p>
+<p>El plan no es una suscripción. Lo pagas una vez y es tuyo.</p>
 
 <div class="guarantee">
   <b>Y el riesgo es nuestro, no tuyo.</b>
@@ -129,13 +129,13 @@
 
 <div class="letter">
 <h2>Preguntas frecuentes</h2>
-<details class="faq"><summary>¿Es una suscripción?</summary><p>No. Pagas ${{ price }} una sola vez y el plan es tuyo. No hay cobros automáticos.</p></details>
+<details class="faq"><summary>¿Es una suscripción?</summary><p>No. Pagas ${{ price }} una sola vez y el plan es tuyo. El único cobro mensual es el del Club, que es opcional: solo se activa si tú lo marcas, y lo cancelas cuando quieras.</p></details>
 <details class="faq"><summary>¿Qué Biblia necesito?</summary><p>La que ya tienes. {% if lead.canon == 'catolico' %}Cualquier Biblia católica aprobada sirve.{% else %}Te sugerimos Reina-Valera, pero cualquier traducción sirve.{% endif %} El plan te dice qué pasaje leer y te lo explica.</p></details>
 <details class="faq"><summary>¿Y si un día no puedo?</summary><p>No pasa nada. Retomas donde lo dejaste. Todos los días quedan abiertos para ti, sin fecha de vencimiento.</p></details>
 <details class="faq"><summary>¿Cómo lo recibo?</summary><p>Al instante. Después del pago se abre tu plan y te enviamos el enlace a tu correo. Puedes leerlo en el celular o descargar el PDF.</p></details>
 <details class="faq"><summary>Tengo poco tiempo. ¿De verdad son {{ mins }} minutos?</summary><p>Sí. La lectura de cada día es corta, y la explicación se lee en dos o tres minutos. Si un día tienes más tiempo, hay una lectura ampliada.</p></details>
 <details class="faq"><summary>¿Reemplaza a mi iglesia o a mi pastor?</summary><p>No, y no quiere hacerlo. Es un apoyo para tu lectura personal. Vas a llegar al domingo entendiendo más.</p></details>
-<details class="faq"><summary>¿Y si no me gusta?</summary><p>Nos escribes a {{ cfg.SUPPORT_EMAIL }} dentro de {{ cfg.GUARANTEE_DAYS }} días y te devolvemos el dinero.</p></details>
+<details class="faq"><summary>¿Y si no me gusta?</summary><p>Nos escribes a {{ cfg.SUPPORT_EMAIL }} dentro de los {{ cfg.GUARANTEE_DAYS }} días siguientes a tu compra y te devolvemos el dinero.</p></details>
 
 <p class="sig">Con cariño,<br>El equipo de {{ cfg.BRAND }}</p>
 <div class="ps">

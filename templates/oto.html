@@ -1,70 +1,166 @@
 {% extends "base.html" %}
 {% block title %}Un paso más · {{ cfg.BRAND }}{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
+{% set N = {'kit_lider': 52, 'kit_lider_lite': 26, 'ninos': 100, 'ninos_lite': 50, 'audio': lead.plan_days or 90, 'club': 30}[key] %}
+{% set cents = (product.price / N * 100)|round|int %}
+{% set G = cfg.GUARANTEE_DAYS %}
 {% set COPY = {
   'kit_lider': {
     'kicker': 'Espera. Tu pedido está confirmado, pero falta una cosa.',
     'title': 'Sábado, 11 de la noche. Mañana te toca dar el estudio. Y la hoja sigue en blanco.',
-    'lines': ['Si diriges un grupo o una célula, conoces esa noche.', 'No es falta de amor por tu gente.', 'Es falta de tiempo.', 'Por eso preparamos esto: 52 estudios ya listos. Uno por semana. Todo el año.', 'Abres, lees diez minutos, y ya tienes tu estudio listo.'],
+    'lines': ['Si diriges un grupo o una célula, conoces esa noche.',
+              'Abres la Biblia. Buscas un tema. Lo cambias. Buscas preguntas en internet. Nada te convence.',
+              'Se hace la una de la mañana.',
+              'No es falta de amor por tu gente. Es falta de tiempo.',
+              'Y al día siguiente das el estudio cansado, con la sensación de que tu grupo merecía algo mejor.',
+              'Por eso preparamos esto.'],
+    'h2': '52 estudios ya listos. Uno por semana. Todo el año.',
+    'after': ['Abres el de esta semana. Lo lees en diez minutos. Y ya tienes tu reunión preparada.',
+              'No tienes que inventar el tema, ni las preguntas, ni cómo cerrar.'],
+    'sample_title': 'Así es un estudio. Este es el número 1:',
     'bullets': ['52 estudios completos: rompehielos, lectura, enseñanza en 3 puntos, preguntas y oración',
                 'Pensados para 45–60 minutos, en grupo, célula o en familia',
                 'Siguen el mismo recorrido de tu plan: tu grupo avanza contigo',
                 'En PDF, para imprimir y repartir'],
-    'yes': 'Sí, agrega el Kit del Líder', 'no': 'No, gracias, prefiero preparar cada estudio desde cero'},
+    'math': 'Son ' ~ cents ~ ' centavos por estudio. Menos de lo que cuesta imprimirlo.',
+    'why': 'Lo agregas ahora con un clic, con la tarjeta que acabas de usar. No tienes que volver a escribir nada.',
+    'yes': 'Sí, agrega el Kit del Líder', 'no': 'No, gracias, prefiero preparar cada estudio desde cero',
+    'ps': 'Son 52 sábados por la noche que no vas a pasar frente a una hoja en blanco. Y si los estudios no te sirven, te devolvemos el dinero.'},
   'ninos': {
     'kicker': 'Espera. Tu pedido está confirmado, pero falta una cosa.',
     'title': 'Tú vas a entender la Biblia en 90 días. ¿Y los niños de tu casa?',
-    'lines': ['Ellos también hacen preguntas.', '«¿Por qué Dios mandó el diluvio?»', '«¿Quién hizo a Dios?»', 'No necesitas ser maestro para responderles.', 'Necesitas una historia, una pregunta y diez minutos juntos antes de dormir.'],
+    'lines': ['Ellos también hacen preguntas.', '«¿Por qué Dios mandó el diluvio?»', '«¿Quién hizo a Dios?»',
+              'Y casi siempre las hacen a la hora de dormir, cuando ya no te quedan fuerzas.',
+              'No necesitas ser maestro para responderles.',
+              'Necesitas una historia, una pregunta y diez minutos juntos.'],
+    'h2': '100 historias de la Biblia, contadas para ellos.',
+    'after': ['Cada una se lee en dos minutos.', 'Trae una pregunta para conversar y una actividad sencilla para hacer juntos.',
+              'Van en orden, del Edén a la resurrección, igual que tu plan.'],
+    'sample_title': 'Así es una historia. Esta es la primera:',
     'bullets': ['100 historias de la Biblia contadas en lenguaje de niños (4–10 años)',
                 'Una pregunta y una actividad sencilla por historia',
                 'Un versículo corto para memorizar en cada una',
                 'En PDF, para leer en el celular o imprimir'],
-    'yes': 'Sí, agrega la Biblia para niños', 'no': 'No, gracias'},
+    'math': 'Son ' ~ cents ~ ' centavos por historia. Más de tres meses de noches con una historia distinta.',
+    'why': 'Lo agregas ahora con un clic, con la tarjeta que acabas de usar. No tienes que volver a escribir nada.',
+    'yes': 'Sí, agrega la Biblia para niños', 'no': 'No, gracias, les contaré la Biblia por mi cuenta',
+    'ps': 'Puedes empezar esta misma noche con la primera historia. Y si a los niños no les gusta, te devolvemos el dinero.'},
   'kit_lider_lite': {
     'kicker': 'Entendido. Una última opción y no insistimos más.',
     'title': '¿Y si empiezas con la mitad?',
-    'lines': ['26 estudios listos.', 'Medio año de reuniones preparadas.', 'Al precio de dos cafés.'],
-    'bullets': ['26 estudios completos con preguntas y oración', 'El mismo formato que el Kit completo', 'En PDF, para imprimir'],
-    'yes': 'Sí, quiero la versión esencial', 'no': 'No, gracias'},
+    'lines': ['Quizá 52 estudios te parecieron demasiado para empezar.', 'Es razonable.',
+              'Entonces llévate 26.', 'Medio año de reuniones preparadas, con el mismo formato.'],
+    'h2': '', 'after': [],
+    'sample_title': 'Así es cada estudio:',
+    'bullets': ['26 estudios completos con rompehielos, preguntas y oración', 'El mismo formato que el Kit completo', 'En PDF, para imprimir'],
+    'math': 'Son ' ~ cents ~ ' centavos por estudio.',
+    'why': 'Esta versión solo se ofrece en esta página. No aparece después en tu área.',
+    'yes': 'Sí, quiero la versión esencial', 'no': 'No, gracias, continuar sin estudios',
+    'ps': 'Si sales de esta página, la versión de 26 estudios ya no se te vuelve a ofrecer.'},
   'ninos_lite': {
     'kicker': 'Entendido. Una última opción y no insistimos más.',
     'title': '¿Y si empiezas con 50 historias?',
-    'lines': ['Las 50 más importantes, del Edén a la resurrección.', 'Con su pregunta y su actividad.', 'Para empezar esta misma noche.'],
+    'lines': ['Quizá 100 historias te parecieron demasiadas para empezar.', 'Es razonable.',
+              'Entonces llévate 50, del Edén a la resurrección.', 'Con su pregunta y su actividad. Para empezar esta misma noche.'],
+    'h2': '', 'after': [],
+    'sample_title': 'Así es cada historia:',
     'bullets': ['50 historias para niños de 4 a 10 años', 'Pregunta, actividad y versículo en cada una', 'En PDF, para leer o imprimir'],
-    'yes': 'Sí, quiero las 50 historias', 'no': 'No, gracias'},
+    'math': 'Son ' ~ cents ~ ' centavos por historia.',
+    'why': 'Esta versión solo se ofrece en esta página. No aparece después en tu área.',
+    'yes': 'Sí, quiero las 50 historias', 'no': 'No, gracias, continuar sin historias',
+    'ps': 'Si sales de esta página, la versión de 50 historias ya no se te vuelve a ofrecer.'},
   'audio': {
-    'kicker': 'Último paso.',
+    'kicker': 'Tu pedido está confirmado. Una pregunta antes de seguir.',
     'title': 'Habrá días en que no vas a poder sentarte a leer.',
-    'lines': ['El tráfico. La cocina. El turno doble.', 'Esos son los días en que un plan se abandona.', 'A menos que puedas escucharlo.', 'Tu plan completo, narrado. Le das play y sigues con tu día.'],
-    'bullets': ['Los 90 días de tu plan en audio', 'Contexto, explicación, aplicación y oración en cada día', 'Desde el celular, sin instalar nada'],
-    'yes': 'Sí, agrega mi plan en audio', 'no': 'No, gracias, solo quiero leerlo'},
+    'lines': ['El tráfico. La cocina. El turno doble. Un niño enfermo.',
+              'Esos son los días en que un plan se abandona.',
+              'No el día 1, cuando hay ganas. El día 17, cuando no hay tiempo.',
+              'Te saltas uno. Luego dos. Y al tercero ya te da pena volver.',
+              'A menos que ese día puedas escucharlo.'],
+    'h2': 'La guía de cada día, narrada.',
+    'after': ['Le das play mientras manejas, cocinas o caminas.',
+              'En un par de minutos escuchas el contexto, el versículo clave, qué significa, cómo aplicarlo y la oración.',
+              'Ese día no se pierde. Y tu plan sigue.'],
+    'sample_title': 'Esto es lo que vas a escuchar el Día 1:',
+    'bullets': ['La guía de los ' ~ N ~ ' días de tu plan, en audio', 'Contexto, versículo clave, explicación, aplicación y oración en cada día',
+                'Un audio corto por día, de un par de minutos', 'Desde el celular, en tu misma área, sin instalar nada'],
+    'math': 'Son ' ~ cents ~ ' centavos por día.',
+    'why': 'Lo agregas ahora con un clic, con la tarjeta que acabas de usar.',
+    'yes': 'Sí, agrega mi plan en audio', 'no': 'No, gracias, solo quiero leerlo',
+    'ps': 'El audio no reemplaza la lectura. Es para los días en que la lectura no cabe. Si no lo usas, te devolvemos el dinero.'},
   'club': {
     'kicker': 'Una cosa más, y terminamos.',
     'title': '¿Y el día 91?',
-    'lines': ['Tu plan dura 90 días.', 'Después, la mayoría vuelve a lo de antes: abrir la Biblia al azar, o no abrirla.', 'El Club es para que eso no te pase.', 'Cada mes se abre en tu área un plan nuevo de 30 días, con el mismo formato.', 'Este mes: los Salmos, para aprender a orar.'],
-    'bullets': ['Un plan nuevo de 30 días cada mes, en tu misma área', 'Mes 1: «Salmos: 30 días para aprender a orar», disponible hoy', 'Lo cancelas cuando quieras desde tu área, con un clic'],
-    'yes': 'Sí, quiero el Club', 'no': 'No, gracias, con mi plan me basta'}
+    'lines': ['Tu plan dura 90 días.', 'El día 91 no hay nada que abrir.',
+              'Y ahí la mayoría vuelve a lo de antes: abrir la Biblia al azar, o no abrirla.',
+              'No por falta de fe. Porque el hábito se queda sin siguiente paso.',
+              'El Club es ese siguiente paso.'],
+    'h2': 'Un plan nuevo de 30 días, cada mes.',
+    'after': ['Se abre en tu misma área, con el mismo formato que ya conoces.',
+              'Este mes: «Salmos: 30 días para aprender a orar». Lo tienes disponible hoy mismo.'],
+    'sample_title': 'Así es un día del Club:',
+    'bullets': ['Un plan nuevo de 30 días cada mes, en tu misma área', 'Mes 1: «Salmos: 30 días para aprender a orar», disponible hoy',
+                'Lo cancelas cuando quieras desde tu área, con un clic'],
+    'math': 'Son ' ~ cents ~ ' centavos al día.',
+    'why': 'Lo activas ahora con un clic, con la tarjeta que acabas de usar.',
+    'yes': 'Sí, quiero el Club', 'no': 'No, gracias, con mi plan me basta',
+    'ps': 'No hay permanencia. Si un mes no lo usas, lo cancelas desde tu área y no se te vuelve a cobrar.'}
 } %}
 {% set c = COPY[key] %}
 {% block body %}
-<div class="steps">Paso {{ {'1': 2, '1d': 2, '2': 3, '3': 3}[step] }} de 3</div>
+<div class="steps">Paso {{ {'1': 2, '1d': 2, '2': 3, '3': 4}[step] }} de 4</div>
 {% if error %}<div class="card" style="border-color:#b33a2c">El pago no se completó. Puedes intentarlo de nuevo.</div>{% endif %}
 <span class="badge">{{ c.kicker }}</span>
-<div class="letter"><h1>{{ c.title }}</h1></div>
-<div class="letter">{% for l in c.lines %}<p>{{ l }}</p>{% endfor %}</div>
+<div class="letter">
+  <h1>{{ c.title }}</h1>
+  {% for l in c.lines %}<p>{{ l }}</p>{% endfor %}
+  {% if c.h2 %}<h2>{{ c.h2 }}</h2>{% endif %}
+  {% for l in c.after %}<p>{{ l }}</p>{% endfor %}
+  <p><b>{{ c.sample_title }}</b></p>
+  <div class="sample">
+  {% if key in ('kit_lider', 'kit_lider_lite') %}
+    <div class="sec-label" style="margin-top:0">{{ sample.titulo }} · {{ sample.ref }}</div>
+    <p><b>Rompehielos.</b> {{ sample.rompehielo }}</p>
+    <p><b>Enseñanza.</b> {{ sample.puntos[0] }}</p>
+    <p><b>Preguntas.</b> {{ sample.preguntas[0] }} {{ sample.preguntas[1] }}</p>
+    <p style="margin:0"><b>Oración.</b> <i>{{ sample.oracion }}</i></p>
+  {% elif key in ('ninos', 'ninos_lite') %}
+    <div class="sec-label" style="margin-top:0">{{ sample.titulo }} · {{ sample.ref }}</div>
+    <p>{{ sample.historia }}</p>
+    <p><b>Pregunta.</b> {{ sample.pregunta }}</p>
+    <p style="margin:0"><b>Actividad.</b> {{ sample.actividad }}</p>
+  {% elif key == 'club' %}
+    <div class="sec-label" style="margin-top:0">Día 1: {{ sample.titulo }} · {{ sample.lectura }}</div>
+    <p><b>{{ sample.idea }}</b></p>
+    <p>{{ sample.reflexion }}</p>
+    <p style="margin:0"><b>Oración.</b> <i>{{ sample.oracion }}</i></p>
+  {% else %}
+    <div class="sec-label" style="margin-top:0">Día 1: {{ sample.titulo }}</div>
+    <p>«Un poco de contexto. {{ sample.contexto }}</p>
+    <p style="margin:0">¿Qué significa? {{ sample.explicacion }}»</p>
+  {% endif %}
+  </div>
+</div>
 <div class="card">
   <h3 style="margin-top:0">{{ product.name }}</h3>
   <ul class="ticks">{% for b in c.bullets %}<li>{{ b }}</li>{% endfor %}</ul>
   <div class="price">{% if cfg.SHOW_COMPARE_AT %}<span class="old">${{ '%.0f'|format(product.compare_at) }}</span>{% endif %}<span class="now">${{ ('%.2f' if product.recurring else '%.0f')|format(product.price) }}</span>{% if product.recurring %}<span class="small muted"> al mes</span>{% endif %}</div>
+  <p class="center" style="margin:.2em 0 .6em"><b>{{ c.math }}</b></p>
   {% if product.recurring %}
   <p class="small muted center">Se cobra ${{ '%.2f'|format(product.price) }} hoy y luego cada mes a la misma tarjeta, hasta que lo canceles. Cancelas cuando quieras desde tu área.</p>
   {% else %}
-  <p class="small muted center">Pago único, se agrega a tu pedido{% if step != '2' %} con un clic{% endif %}.</p>
+  <p class="small muted center">Pago único de ${{ '%.0f'|format(product.price) }}. {{ c.why }}</p>
   {% endif %}
 </div>
-<button class="btn" id="yes">{{ c.yes }} →</button>
+<button class="btn yes-btn" id="yes">{{ c.yes }} →</button>
 <p class="err center" id="err"></p>
 <div id="whop-checkout" style="display:none;margin-top:14px"></div>
+<div class="guarantee">
+  <b>Garantía de {{ G }} días, también aquí.</b>
+  <p class="small" style="margin:.4em 0 0">Si no te sirve, nos escribes dentro de los {{ G }} días y te devolvemos este pago. Sin preguntas.</p>
+</div>
+<div class="letter"><div class="ps"><p><b>P. D.</b> {{ c.ps }}</p></div></div>
+<button class="btn yes-btn" id="yes2">{{ c.yes }} →</button>
 <button class="btn secondary" id="no">{{ c.no }}</button>
 {% endblock %}
 {% block scripts %}
@@ -74,7 +170,7 @@
   var LEAD = {{ lead.id|tojson }}, STEP = {{ step|tojson }}, KEY = {{ key|tojson }};
   var PRICE = {{ product.price }}, PLAN = {{ plan_id|tojson }};
   var RETURN = {{ (cfg.BASE_URL ~ url_for('oto_retorno', step=step, lead_id=lead.id))|tojson }};
-  var yes = document.getElementById('yes'), no = document.getElementById('no'), err = document.getElementById('err');
+  var yes = document.getElementById('yes'), yes2 = document.getElementById('yes2'), no = document.getElementById('no'), err = document.getElementById('err');
 
   function post(accept) {
     return fetch('/api/oto/' + STEP + '/' + LEAD, { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -84,7 +180,7 @@
 
   function embedded() {
     if (!PLAN || !window.WhopElements) { err.textContent = 'No se pudo cargar el pago. Escríbenos a {{ cfg.SUPPORT_EMAIL }}.'; return; }
-    yes.style.display = 'none';
+    yes.style.display = 'none'; yes2.style.display = 'none';
     var box = document.getElementById('whop-checkout'); box.style.display = 'block';
     var h = window.WhopElements().checkout.create({
       plan: PLAN, locale: 'es', returnUrl: RETURN,
@@ -101,7 +197,7 @@
   }
 
   async function accept() {
-    yes.disabled = true; yes.textContent = 'Procesando…'; err.textContent = '';
+    yes.disabled = yes2.disabled = true; yes.textContent = yes2.textContent = 'Procesando…'; err.textContent = '';
     try {
       var res = await post(true);
       // Si el webhook de la primera compra aún no llegó, esperamos unos segundos y reintentamos el clic único.
@@ -114,7 +210,7 @@
     }
   }
 
-  yes.onclick = accept;
+  yes.onclick = accept; yes2.onclick = accept;
   no.onclick = function () { no.disabled = true; post(false).then(function (r) { location.href = r.next; }); };
 })();
 </script>

@@ -7,10 +7,10 @@
 
 <template id="tpl-email">
   <h1>¿A dónde enviamos tu plan?</h1>
-  <p class="muted">Te enviamos tu resultado y tu plan personalizado. Sin spam.</p>
+  <p class="muted">Ahí te enviamos tu resultado y el acceso a tu plan. Sin spam.</p>
   <input type="email" id="email" placeholder="tu@correo.com" autocomplete="email" inputmode="email">
   <input type="tel" id="whatsapp" placeholder="WhatsApp (opcional) +1 555 123 4567" autocomplete="tel" inputmode="tel">
-  <label class="check"><input type="checkbox" id="wa_optin"> Quiero recibir mi lectura diaria también por WhatsApp.</label>
+  <label class="check"><input type="checkbox" id="wa_optin"> Acepto que me escriban por WhatsApp con novedades de mi plan.</label>
   {% if cfg.whop_plan_id('club') %}
   <label class="check"><input type="checkbox" id="club_optin"> Sí, quiero además un plan nuevo cada mes (Club, ${{ '%.2f'|format(products.club.price) }} al mes). Se agrega a mi pedido al pagar y puedo cancelarlo cuando quiera.</label>
   {% endif %}

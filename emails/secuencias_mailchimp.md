@@ -47,7 +47,7 @@ El equipo de Biblia Clara
 
 Hola:
 
-Si alguna vez empezaste a leer la Biblia de principio a fin y lo dejaste en Levítico, le pasa a muchísima gente.
+Si alguna vez empezaste a leer la Biblia de principio a fin y lo dejaste en Levítico, no eres la única persona: le pasa a muchísima gente.
 
 El problema no es la falta de fe ni de voluntad. Es que la Biblia **no está escrita en orden cronológico**: los profetas aparecen después de los reyes, los salmos de David están lejos de su historia, y es muy fácil perderse.
 
@@ -122,7 +122,7 @@ Hola:
 
 [Ver mi oferta →](*|OFERTA|*)
 
-Después de esto solo queda el plan completo a $15.
+Después de esto solo queda el plan completo por $15.
 
 > Después de A6: mover el contacto a la audiencia general (boletín semanal con un devocional).
 > Cada boletín termina con el enlace *|PLANURL|* al plan completo.
@@ -219,13 +219,13 @@ Hola:
 
 ### C3 · Día 14 · si NO tiene `compro_audio`
 **Asunto:** Tu plan, mientras manejas
-**Preheader:** Los 90 días en audio
+**Preheader:** La guía de cada día, en audio
 
 Hola:
 
 ¿Hay días en que no encuentras un momento para sentarte a leer?
 
-Con **tu plan en audio** puedes escuchar cada día en el carro, en la cocina o caminando. Contexto, explicación, aplicación y oración, narrados.
+Con **tu plan en audio** puedes escuchar la guía de cada día en el carro, en la cocina o caminando: el contexto, el versículo clave, la explicación, la aplicación y la oración, narrados en un par de minutos.
 
 [Agregar el audio →](*|ACCESO|*)
 
@@ -270,7 +270,7 @@ $4.99 al mes. Lo cancelas cuando quieras, con un clic.
 
 Hola:
 
-En diez días terminas la Biblia de principio a fin. Leer cada día ya es parte de tu rutina; lo difícil fue llegar hasta aquí.
+En diez días terminas tu recorrido por la Biblia, de la Creación al Apocalipsis. Leer cada día ya es parte de tu rutina; lo difícil fue llegar hasta aquí.
 
 No lo sueltes el día 91. Con el Club tienes un plan nuevo cada mes.
 
