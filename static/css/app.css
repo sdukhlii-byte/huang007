@@ -145,7 +145,7 @@ details.faq[open] summary::after { content: "–"; }
 #pay-brand{margin:10px 0 4px}
 .pay-note{margin:8px 0 12px;line-height:1.45}
 .pay-err{color:#b33a2c;font-weight:600;margin:0 0 10px;min-height:1px}
-#pay-btn{width:100%}
+#pay-btn{width:100%;gap:.32em;flex-wrap:wrap}
 #pay-btn:disabled{opacity:.55;cursor:not-allowed}
 
 /* Downsell del frente y desbloqueo */

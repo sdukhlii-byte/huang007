@@ -7,7 +7,9 @@ def env(name, default=""):
 
 
 BRAND = env("BRAND_NAME", "Biblia Clara")
-BASE_URL = env("BASE_URL", "http://localhost:5000").rstrip("/")
+BASE_URL = env("BASE_URL", "http://localhost:5000").strip().rstrip("/")
+if not BASE_URL.startswith(("http://", "https://")):
+    BASE_URL = "https://" + BASE_URL  # "midominio.com" -> "https://midominio.com" (Whop exige return_url con https)
 SECRET_KEY = env("SECRET_KEY", "dev-secret-change-me")
 DATABASE_URL = env("DATABASE_URL", "sqlite:///biblia_clara.db")
 # Railway da postgres:// o postgresql://; SQLAlchemy 2.1 usa psycopg (v3) por defecto y aquí instalamos psycopg2.

@@ -1,9 +1,13 @@
-"""Crea en Whop los 8 productos con su variante (plan) de pago único y muestra las líneas
+"""Crea en Whop todos los productos de config.PRODUCTS con su variante (plan) y muestra las líneas
 WHOP_PLAN_* para pegar en las variables de entorno de Railway.
 
 Uso:
   WHOP_API_KEY=... WHOP_ACCOUNT_ID=biz_... python scripts/create_whop_products.py
   (añade --dry-run para ver qué se crearía sin llamar a la API)
+
+Para el entorno de pruebas (sandbox.whop.com), con una clave y una cuenta de sandbox:
+  WHOP_API_BASE=https://sandbox-api.whop.com/api/v1 WHOP_API_KEY=... WHOP_ACCOUNT_ID=biz_... \
+      python scripts/create_whop_products.py
 
 Endpoints (SDK oficial whop-sdk 2.8): POST /products {title, account_id, description, visibility}
 y POST /variants {product_id, title, billing_type="one_time", initial_price, currency="usd", visibility}.
@@ -46,9 +50,13 @@ def main():
             continue
         product = post("products", {"title": p["name"], "account_id": config.WHOP_ACCOUNT_ID,
                                     "description": f"{config.BRAND}: {p['name']}", "visibility": "hidden"})
-        variant = post("variants", {"product_id": product["id"], "account_id": config.WHOP_ACCOUNT_ID,
-                                    "title": p["short"], "billing_type": "one_time",
-                                    "initial_price": p["price"], "currency": "usd", "visibility": "visible"})
+        body = {"product_id": product["id"], "account_id": config.WHOP_ACCOUNT_ID, "title": p["short"],
+                "currency": "usd", "visibility": "visible"}
+        if p.get("recurring"):  # suscripción: se cobra el precio cada 30 días
+            body.update({"billing_type": "renewal", "renewal_price": p["price"], "billing_period": 30})
+        else:
+            body.update({"billing_type": "one_time", "initial_price": p["price"]})
+        variant = post("variants", body)
         lines.append(f"WHOP_PLAN_{key.upper()}={variant['id']}")
         print(f"{key}: producto {product['id']}, plan {variant['id']}")
     if lines:
