@@ -7,6 +7,8 @@ Uso:  OPENAI_API_KEY=... python scripts/generate_audio.py evangelico [--desde 1 
 """
 import argparse
 import os
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -51,15 +53,37 @@ def tts(text, path):
     path.write_bytes(r.content)
 
 
+def normalize(path):
+    """Sube el volumen a -16 LUFS (estándar de podcasts para celular). Necesita ffmpeg; sin él, no toca nada."""
+    ff = shutil.which("ffmpeg")
+    if not ff:
+        return False
+    tmp = path.with_suffix(".norm.mp3")
+    r = subprocess.run([ff, "-y", "-loglevel", "error", "-i", str(path), "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
+                        "-ar", "44100", "-b:a", "96k", "-ac", "1", str(tmp)])
+    if r.returncode == 0:
+        tmp.replace(path)
+        return True
+    tmp.unlink(missing_ok=True)
+    return False
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("canon", choices=["evangelico", "catolico"])
     ap.add_argument("--desde", type=int, default=1)
     ap.add_argument("--hasta", type=int, default=90)
     ap.add_argument("--solo-texto", action="store_true", help="Guarda los guiones .txt sin llamar al TTS")
+    ap.add_argument("--normalizar", action="store_true", help="Solo normaliza el volumen de los mp3 ya generados")
     a = ap.parse_args()
     folder = OUT / a.canon
     folder.mkdir(parents=True, exist_ok=True)
+    if not shutil.which("ffmpeg"):
+        print("Aviso: sin ffmpeg el volumen queda bajo (-28 LUFS). En Mac: brew install ffmpeg")
+    if a.normalizar:
+        for mp3 in sorted(folder.glob("dia-*.mp3")):
+            print("normalizado" if normalize(mp3) else "sin cambios", mp3.name)
+        return
     for d in content.plan(a.canon)[a.desde - 1:a.hasta]:
         text = script_for(d)
         (folder / f"dia-{d['d']:02d}.txt").write_text(text, encoding="utf-8")
@@ -67,6 +91,7 @@ def main():
             mp3 = folder / f"dia-{d['d']:02d}.mp3"
             if not mp3.exists():
                 tts(text, mp3)
+                normalize(mp3)
                 print("ok", mp3.name)
 
 
