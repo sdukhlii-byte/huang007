@@ -1,13 +1,14 @@
 <div id="checkout-zone" style="display:none">
   <h2>Completa tu pedido</h2>
-  <label class="bump"><input type="checkbox" data-key="parabolas">
+  <img class="viz" src="{{ url_for('static', filename='img/' ~ ('bundle-oferta.webp' if front == 'plan30' else 'bundle-plan90.webp')) }}" alt="" width="1080" height="787" decoding="async" style="max-width:340px;margin:4px auto 6px">
+  <label class="bump"><input type="checkbox" data-key="parabolas"><img class="bump-thumb" src="{{ url_for('static', filename='img/book-parabolas.webp') }}" alt="" width="62" height="90">
     <span><b>Sí, agrega «{{ products.parabolas.name }}» por solo ${{ '%.0f'|format(products.parabolas.price) }}</b>
     <span class="small muted">El sembrador. Los talentos. Las diez vírgenes. Conoces las historias; aquí está qué quiso decir Jesús en cada una y cómo vivirla hoy.{% if cfg.SHOW_COMPARE_AT %} Normalmente ${{ '%.0f'|format(products.parabolas.compare_at) }}.{% endif %}</span></span></label>
-  <label class="bump"><input type="checkbox" data-key="oraciones">
+  <label class="bump"><input type="checkbox" data-key="oraciones"><img class="bump-thumb" src="{{ url_for('static', filename='img/book-oraciones.webp') }}" alt="" width="62" height="90">
     <span><b>Agrega «{{ products.oraciones.name }}» por ${{ '%.0f'|format(products.oraciones.price) }}</b>
     <span class="small muted">Para las mañanas en que no sabes qué decirle a Dios: una oración breve con su versículo, para cada día del año.</span></span></label>
   {% if plans.club %}
-  <label class="bump club"><input type="checkbox" id="club-check" data-club="1"{% if lead.answers.get('club') == 'si' %} checked{% endif %}>
+  <label class="bump club"><input type="checkbox" id="club-check" data-club="1"{% if lead.answers.get('club') == 'si' %} checked{% endif %}><img class="bump-thumb" src="{{ url_for('static', filename='img/book-club.webp') }}" alt="" width="62" height="90">
     <span><b>Agrega el Club: un plan nuevo de 30 días cada mes · ${{ '%.2f'|format(products.club.price) }} al mes</b>
     <span class="small muted">Este mes: «Salmos: 30 días para aprender a orar». Cada mes se abre uno nuevo en tu área. Se cobra ${{ '%.2f'|format(products.club.price) }} hoy, aparte de tu pedido, y luego cada mes a la misma tarjeta. Lo cancelas cuando quieras desde tu área, con un clic.</span></span></label>
   {% endif %}

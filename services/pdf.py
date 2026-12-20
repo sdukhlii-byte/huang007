@@ -30,8 +30,10 @@ class Doc(FPDF):
         self.set_auto_page_break(True, margin=18)
         self.set_margins(20, 18, 20)
 
+    skip_pages = 1
+
     def header(self):
-        if self.page_no() == 1:
+        if self.page_no() <= self.skip_pages:
             return
         self.set_font("dv", "", 8)
         self.set_text_color(*MUTED)
@@ -39,6 +41,8 @@ class Doc(FPDF):
         self.ln(10)
 
     def footer(self):
+        if self.page_no() <= self.skip_pages:
+            return
         self.set_y(-14)
         self.set_font("dv", "", 8)
         self.set_text_color(*MUTED)
@@ -189,10 +193,16 @@ def build(key, canon="evangelico"):
     CACHE.mkdir(parents=True, exist_ok=True)
     name = config.PRODUCTS[key]["name"]
     suffix = f"-{canon}" if key in ("plan90", "plan30") else ""
-    path = CACHE / f"{key}{suffix}.pdf"
+    path = CACHE / f"{key}{suffix}-v2.pdf"
     if path.exists():
         return path
     pdf = Doc(name)
+    art = ROOT / "static" / "img" / "pdf-covers" / f"{key}.jpg"
+    if art.exists():
+        # portada ilustrada a página completa; la portada de texto queda como página 2
+        pdf.skip_pages = 2
+        pdf.add_page()
+        pdf.image(str(art), x=0, y=-8.5, w=210)
     if key == "plan90":
         _plan(pdf, canon)
     elif key == "plan30":

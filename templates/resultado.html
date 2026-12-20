@@ -23,6 +23,7 @@
 </div>
 {% endif %}
 
+<img class="photo" src="{{ url_for('static', filename='img/hero-orden.webp') }}" alt="Mujer leyendo la Biblia con su plan en el celular" width="900" height="1125" fetchpriority="high" decoding="async">
 <p>Hola:</p>
 <p>Lo que vas a leer puede sonar un poco raro al principio.</p>
 <p>Pero al final todo va a tener sentido.</p>
@@ -33,6 +34,7 @@
 <p>¿Qué tiene que ver Levítico con Jesús?</p>
 <p>Y entonces pasa lo de siempre:</p>
 <p>{% if a.barrera == 'tiempo' %}Dices «cuando tenga tiempo». Y el tiempo no llega.{% elif a.barrera == 'empezar' %}Abres la Biblia… y no sabes por dónde empezar.{% elif a.barrera == 'dificil' %}Lees un capítulo… y lo cierras sin haber entendido qué quiso decir.{% else %}Empiezas con ganas en Génesis… y lo dejas en Levítico.{% endif %}</p>
+<img class="photo" src="{{ url_for('static', filename='img/problema-confusion.webp') }}" alt="Hombre confundido frente a una Biblia llena de marcadores" width="900" height="1125" loading="lazy" decoding="async">
 <p>Y te sientes culpable.</p>
 <p class="big">No es tu culpa.</p>
 <p>Nadie te dijo esto:</p>
@@ -42,6 +44,7 @@
 <p>Job probablemente vivió en tiempos de Abraham, y su libro está a la mitad de la Biblia.</p>
 <p>Leerla de la página 1 a la última es como ver una serie con los capítulos mezclados.</p>
 <p>Claro que te pierdes.</p>
+<img class="viz" src="{{ url_for('static', filename='img/infografia-orden.webp') }}" alt="La Biblia en el orden de los libros frente al orden de la historia" width="840" height="1522" loading="lazy" decoding="async">
 
 <h2>Esto NO es lo que te voy a proponer</h2>
 <ul class="no">
@@ -52,14 +55,17 @@
 </ul>
 <p>Es algo mucho más simple.</p>
 <p><b>Un hilo.</b></p>
+<img class="photo" src="{{ url_for('static', filename='img/un-hilo.webp') }}" alt="Un hilo dorado a lo largo de las páginas de una Biblia" width="1200" height="800" loading="lazy" decoding="async">
 <p>Los pasajes clave de toda la Biblia, <span class="hl">puestos en orden</span>, de la Creación al Apocalipsis.</p>
 <p>Uno por día. Durante 90 días.</p>
 <p>{{ mins }} minutos, como elegiste en el test.</p>
 <p>Y en cada uno, lo que nadie te explicó: quién habla, cuándo, por qué, y qué tiene que ver contigo hoy.</p>
 <p>Lo llamamos tu <b>Plan Bíblico Personalizado de 90 días</b>.</p>
+<img class="viz" src="{{ url_for('static', filename='img/bundle-plan90.webp') }}" alt="El plan de 90 días en libro, en PDF y en el celular" width="1080" height="787" loading="lazy" decoding="async">
 
 <h2>No me creas. Mira el Día 1.</h2>
 <p>Esto es exactamente lo que recibes cada mañana:</p>
+<img class="viz phone" src="{{ url_for('static', filename='img/phone-dia1.webp') }}" alt="El Día 1 del plan en el celular" width="600" height="1176" loading="lazy" decoding="async">
 <div class="sample">
   <div class="sec-label" style="margin-top:0">Día 1: {{ d1.titulo }} · {{ d1.lectura }}</div>
   <p><b>Contexto.</b> {{ d1.contexto }}</p>
@@ -89,11 +95,14 @@
 <p>No necesitas saber griego ni hebreo.</p>
 <p>No necesitas haber ido a un seminario.</p>
 <p>No necesitas una hora libre al día.</p>
+<img class="photo" src="{{ url_for('static', filename='img/en-camino.webp') }}" alt="Mujer leyendo su plan en el celular dentro del autobús" width="900" height="1125" loading="lazy" decoding="async">
 <p>No necesitas haber leído la Biblia completa antes.</p>
 <p>No necesitas instalar nada.</p>
 <p>Necesitas tu Biblia. {{ mins }} minutos. Y el orden.</p>
 <p>{% if lead.canon == 'catolico' %}Tu plan sigue la <b>Biblia católica</b>, con sus 73 libros.{% else %}Tu plan sigue la <b>Biblia de 66 libros</b>. Te sugerimos Reina-Valera.{% endif %}</p>
 <p>Lo abres en el celular. O lo imprimes en PDF. Y cada mañana te llega la lectura del día a tu correo.</p>
+<img class="viz " src="{{ url_for('static', filename='img/pdf-plan90.webp') }}" alt="Páginas del plan en PDF" width="1080" height="623" loading="lazy" decoding="async">
+<p class="viz-cap">Así son las páginas del PDF: un día por página, listo para imprimir.</p>
 
 {% if testimonios %}
 <h2>Lo que dicen quienes ya lo están haciendo</h2>
@@ -104,17 +113,20 @@
 <p>Un curso bíblico cuesta cientos de dólares.</p>
 <p>Un buen comentario, lo que una cena.</p>
 <p>Tu plan completo de 90 días:</p>
+<img class="book" src="{{ url_for('static', filename='img/book-plan90.webp') }}" alt="Plan Bíblico Personalizado de 90 días" width="621" height="900" loading="lazy" decoding="async">
 <div class="price">{% if cfg.SHOW_COMPARE_AT %}<span class="old">${{ '%.0f'|format(products.plan90.compare_at) }}</span>{% endif %}<span class="now">${{ price }}</span></div>
 <p class="center">Una sola vez.</p>
 <p>Son unos {{ (products.plan90.price / 90 * 100)|round|int }} centavos por día.</p>
 <p>El plan no es una suscripción. Lo pagas una vez y es tuyo.</p>
 
 <div class="guarantee">
+  <img class="seal" src="{{ url_for('static', filename='img/sello-garantia.webp') }}" alt="Garantía de 30 días" width="86" height="86" loading="lazy">
   <b>Y el riesgo es nuestro, no tuyo.</b>
   <p style="margin:.5em 0 0">Tienes {{ cfg.GUARANTEE_DAYS }} días. Si no te ayuda a entender la Biblia mejor, nos escribes un correo y te devolvemos cada centavo. Sin preguntas.</p>
 </div>
 
 <h2>Tienes tres opciones</h2>
+<img class="photo" src="{{ url_for('static', filename='img/tres-opciones.webp') }}" alt="Una Biblia abierta en la primera página al amanecer" width="1200" height="800" loading="lazy" decoding="async">
 <div class="opt3"><b>1. No hacer nada.</b><br>Y el próximo enero, volver a abrir Génesis 1 con las mismas ganas… y el mismo resultado.</div>
 <div class="opt3"><b>2. Hacerlo por tu cuenta.</b><br>Buscar el orden, el contexto y las explicaciones libro por libro. Se puede. Toma meses.</div>
 <div class="opt3 best"><b>3. Empezar hoy el Día 1.</b><br>Con el camino ya trazado. {{ mins }} minutos. Mañana, el Día 2.</div>

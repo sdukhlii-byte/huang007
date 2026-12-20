@@ -1,16 +1,58 @@
 {% extends "base.html" %}
 {% block title %}Tu plan en audio · {{ cfg.BRAND }}{% endblock %}
 {% block robots %}noindex,nofollow{% endblock %}
+{% set limit = lead.plan_days or 90 %}
+{% set ds = days[:limit] %}
 {% block body %}
 <a href="{{ url_for('mi_plan', token=lead.access_token) }}" class="small">← Mi plan</a>
-<h1>Tu plan en audio</h1>
+<div class="sec-label">Tu plan en audio</div>
 {% if not files %}
 <div class="card">Estamos preparando tus audios. Te avisaremos por correo cuando estén listos.</div>
-{% endif %}
-{% for d in days %}
-<div class="item">
-  <b>Día {{ d.d }}:</b> {{ d.titulo }}
-  {% if files.get(d.d) %}<audio controls preload="none" src="{{ files[d.d] }}" style="width:100%;margin-top:6px"></audio>{% endif %}
+{% else %}
+<div class="card ap">
+  <div class="ap-art" id="ap-title">Día {{ ds[0].d }}<br>{{ ds[0].titulo }}</div>
+  <div class="ap-ref" id="ap-ref">{{ ds[0].lectura }}</div>
+  <div class="small muted">Contexto · Versículo clave · Explicación · Oración</div>
+  <input type="range" id="ap-bar" min="0" max="1000" value="0" aria-label="Avance">
+  <div class="ap-t"><span id="ap-cur">0:00</span><span id="ap-dur">0:00</span></div>
+  <div class="ap-ctl">
+    <button type="button" id="ap-back" aria-label="Retroceder 15 segundos">↺ 15</button>
+    <button type="button" id="ap-play" class="ap-play" aria-label="Reproducir">▶</button>
+    <button type="button" id="ap-fwd" aria-label="Adelantar 15 segundos">15 ↻</button>
+  </div>
+  <audio id="ap-audio" preload="none" src="{{ files.get(ds[0].d, '') }}"></audio>
 </div>
-{% endfor %}
+<div class="sec-label">Todos los días</div>
+{% for d in ds %}{% if files.get(d.d) %}
+<button type="button" class="ap-row" data-src="{{ files[d.d] }}" data-d="{{ d.d }}" data-t="{{ d.titulo }}" data-r="{{ d.lectura }}">
+  <span><b>Día {{ d.d }}</b> · {{ d.titulo }}</span><span class="muted">▶</span></button>
+{% endif %}{% endfor %}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var a = document.getElementById('ap-audio'); if (!a) return;
+  var play = document.getElementById('ap-play'), bar = document.getElementById('ap-bar');
+  function fmt(s) { s = Math.floor(s || 0); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+  function sync() { play.textContent = a.paused ? '▶' : '❚❚'; }
+  play.onclick = function () { a.paused ? a.play() : a.pause(); };
+  document.getElementById('ap-back').onclick = function () { a.currentTime = Math.max(0, a.currentTime - 15); };
+  document.getElementById('ap-fwd').onclick = function () { a.currentTime = Math.min(a.duration || 0, a.currentTime + 15); };
+  a.onplay = a.onpause = sync;
+  a.ontimeupdate = function () {
+    document.getElementById('ap-cur').textContent = fmt(a.currentTime);
+    if (a.duration) { bar.value = a.currentTime / a.duration * 1000; document.getElementById('ap-dur').textContent = fmt(a.duration); }
+  };
+  bar.oninput = function () { if (a.duration) a.currentTime = bar.value / 1000 * a.duration; };
+  document.querySelectorAll('.ap-row').forEach(function (r) {
+    r.onclick = function () {
+      a.src = r.dataset.src;
+      var t = document.getElementById('ap-title'); t.textContent = 'Día ' + r.dataset.d; t.appendChild(document.createElement('br')); t.appendChild(document.createTextNode(r.dataset.t));
+      document.getElementById('ap-ref').textContent = r.dataset.r;
+      a.play(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+  });
+})();
+</script>
 {% endblock %}

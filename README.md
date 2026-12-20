@@ -127,3 +127,13 @@ OPENAI_API_KEY=... python scripts/generate_audio.py catolico
 
 - Отправка сообщений в WhatsApp: квиз собирает номер и согласие, но рассылка требует WhatsApp Business API (Twilio, 360dialog, Gupshup). Номера есть в базе и в Mailchimp (`PHONE`).
 - Подписка/клуб: по плану добавляется, когда фронт стабильно держит CPA.
+
+
+## Визуал
+
+Все картинки лежат в `static/img/` (WebP, для писем `email-header.jpg`), обложки для первой страницы PDF — в `static/img/pdf-covers/`.
+
+- Фото и фоны обложек сгенерированы в ChatGPT по документу с промптами (стиль A — фото, стиль B — живопись).
+- Названия на обложках, 3D-книги и наборы (книга + телефон + PDF) собираются скриптами `scripts/visual/covers.py` и `scripts/visual/bundle.py` из исходников ChatGPT.
+- Экраны телефонов — настоящие скриншоты кабинета (`scripts/visual/phones.py`); на фото ChatGPT экраны заменены на настоящие скриптом `scripts/visual/swap.py`.
+- После правки текстов в продуктах PDF пересобираются сами: кэш PDF версионирован (`-v2`).

@@ -11,6 +11,7 @@
 <div class="letter">
 <span class="badge">Solo para ti · no está en la página pública</span>
 <h1>¿${{ full }} era mucho para empezar? Empieza con los primeros 30 días por ${{ price }}.</h1>
+<img class="photo" src="{{ url_for('static', filename='img/oferta-30dias.webp') }}" alt="Hombre a punto de empezar su plan bíblico" width="1200" height="800" fetchpriority="high">
 
 <p>Hiciste el test. Viste tu plan.</p>
 <p>Y no lo pediste.</p>
@@ -20,6 +21,7 @@
 <h2>30 días. De la Creación a la salida de Egipto.</h2>
 <p>Es el primer tramo del mismo plan: Génesis, Job y el Éxodo, en orden, con la explicación de cada día.</p>
 <p>{{ mins }} minutos diarios.</p>
+<img class="viz phone" src="{{ url_for('static', filename='img/phone-dia1.webp') }}" alt="El Día 1 del plan en el celular" width="600" height="1176" loading="lazy" decoding="async">
 <p>En un mes vas a haber leído, entendiéndolo, lo que la mayoría abandona en la tercera semana.</p>
 
 <div class="card">
@@ -36,6 +38,7 @@
 
 <p>Cada día trae la lectura, el contexto, el versículo clave, qué significa, cómo vivirlo, una pregunta y una oración.</p>
 <p>Lo abres en el celular. También te llega cada mañana al correo. Y lo puedes descargar en PDF.</p>
+<img class="viz" src="{{ url_for('static', filename='img/bundle-oferta.webp') }}" alt="Los primeros 30 días en libro, en PDF y en el celular" width="1080" height="787" loading="lazy" decoding="async">
 
 <div class="price"><span class="now">${{ price }}</span></div>
 <p class="center small muted">Pago único · {{ '%.0f'|format(products.plan30.price / 30 * 100) }} centavos de dólar por día · Garantía de {{ cfg.GUARANTEE_DAYS }} días</p>

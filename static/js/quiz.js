@@ -4,10 +4,12 @@
     { id: 'tradicion', type: 'start',
       title: '¿Cuánto entiendes realmente la Biblia?',
       sub: 'Haz el test de 1 minuto y recibe tu plan bíblico personalizado. Para empezar, ¿cuál es tu tradición?',
-      opts: [['evangelico', '✝️', 'Soy cristiano/a evangélico/a'], ['catolico', '⛪', 'Soy católico/a'],
-             ['otra', '📖', 'Otra iglesia cristiana']] },
-    { id: 'edad', title: '¿Cuál es tu edad?',
-      opts: [['18-34', '', '18–34'], ['35-44', '', '35–44'], ['45-54', '', '45–54'], ['55+', '', '55 o más']] },
+      img: '/static/img/quiz-hero.webp', imgw: 1200, imgh: 800,
+      opts: [['evangelico', '', 'Soy cristiano/a evangélico/a', '/static/img/trad-evangelico.webp'], ['catolico', '', 'Soy católico/a', '/static/img/trad-catolico.webp'],
+             ['otra', '', 'Otra iglesia cristiana', '/static/img/trad-otra.webp']] },
+    { id: 'edad', title: '¿Cuál es tu edad?', grid: true,
+      opts: [['18-34', '', '18–34', '/static/img/edad-18-34.webp'], ['35-44', '', '35–44', '/static/img/edad-35-44.webp'],
+             ['45-54', '', '45–54', '/static/img/edad-45-54.webp'], ['55+', '', '55 o más', '/static/img/edad-55.webp']] },
     { id: 'frecuencia', title: '¿Con qué frecuencia lees la Biblia?',
       opts: [['diario', '📅', 'Cada día'], ['semana', '🗓️', 'Algunas veces por semana'],
              ['rara', '🕰️', 'Rara vez'], ['casi_nunca', '💤', 'Casi nunca']] },
@@ -28,10 +30,8 @@
       opts: [['genesis', '', 'Génesis'], ['exodo', '', 'Éxodo'], ['numeros', '', 'Números'], ['josue', '', 'Josué']] },
     { id: 'info', type: 'info',
       title: 'La Biblia no está escrita en orden cronológico.',
-      body: ['Los libros saltan en el tiempo: los profetas hablan en medio de la historia de los reyes, y los salmos de David están lejos de su historia.',
-             'Por eso es tan fácil perderse al leerla de principio a fin.',
-             'Tu plan ordena la historia por ti: de la Creación al Apocalipsis, un paso cada día.'],
-      cta: 'Entendido' },
+      body: ['Por eso es tan fácil perderse al leerla de principio a fin. Tu plan ordena la historia por ti.'],
+      img: '/static/img/infografia-orden.webp', cta: 'Entendido' },
     { id: 'minutos', title: '¿Cuánto tiempo puedes dedicarle cada día?',
       opts: [['5', '⚡', '5 minutos'], ['10', '☕', '10 minutos'], ['15', '📖', '15 minutos'], ['20', '🕯️', '20 minutos o más']] },
     { id: 'loader', type: 'loader' },
@@ -72,7 +72,7 @@
     var el = document.createElement('div');
     el.className = 'screen on';
     if (s.type === 'info') {
-      el.innerHTML = '<h1>' + s.title + '</h1>' + s.body.map(function (p) { return '<p>' + p + '</p>'; }).join('') +
+      el.innerHTML = (s.img ? '' : '<h1>' + s.title + '</h1>') + (s.img ? '<img class="quiz-img" src="' + s.img + '" alt="" width="840" height="1522">' : '') + s.body.map(function (p) { return '<p>' + p + '</p>'; }).join('') +
         '<button class="btn" id="next">' + s.cta + '</button>';
       root.appendChild(el);
       document.getElementById('next').onclick = next;
@@ -85,10 +85,17 @@
       bindEmail();
       return;
     }
-    var html = '<h1>' + s.title + '</h1>' + (s.sub ? '<p class="muted">' + s.sub + '</p>' : '') + '<div class="opts">';
+    var html = (s.img ? '<img class="quiz-img hero" src="' + s.img + '" alt="" width="' + s.imgw + '" height="' + s.imgh + '" fetchpriority="high">' : '') +
+      '<h1>' + s.title + '</h1>' + (s.sub ? '<p class="muted">' + s.sub + '</p>' : '') + '<div class="opts' + (s.grid ? ' grid' : '') + '">';
     s.opts.forEach(function (o) {
-      html += '<button class="opt' + (answers[s.id] === o[0] ? ' sel' : '') + '" data-v="' + o[0] + '">' +
-        (o[1] ? '<span class="emoji">' + o[1] + '</span>' : '') + '<span>' + o[2] + '</span></button>';
+      var sel = answers[s.id] === o[0] ? ' sel' : '';
+      if (s.grid) {
+        html += '<button class="opt card-img' + sel + '" data-v="' + o[0] + '"><img src="' + o[3] + '" alt="" width="540" height="720"><span>' + o[2] + ' <b>›</b></span></button>';
+      } else {
+        html += '<button class="opt' + (o[3] ? ' with-thumb' : '') + sel + '" data-v="' + o[0] + '">' +
+          (o[3] ? '<img src="' + o[3] + '" alt="" width="64" height="64">' : '') +
+          (o[1] ? '<span class="emoji">' + o[1] + '</span>' : '') + '<span>' + o[2] + '</span></button>';
+      }
     });
     el.innerHTML = html + '</div>';
     root.appendChild(el);
@@ -113,7 +120,8 @@
 
   function loader(el) {
     var rows = ['Analizando tus respuestas', 'Ajustando el nivel de tu plan', 'Ordenando la historia para ti'];
-    el.innerHTML = '<h1>Estamos creando tu plan bíblico…</h1>' + rows.map(function (r, i) {
+    el.innerHTML = '<img class="quiz-img" src="/static/img/loader-reading.webp" alt="" width="700" height="700" style="max-height:220px;object-fit:cover">' +
+      '<h1>Estamos creando tu plan bíblico…</h1>' + rows.map(function (r, i) {
       return '<div class="loader-row"><div class="lbl"><span>' + r + '</span><span id="pct' + i + '">0%</span></div>' +
         '<div class="bar"><div id="bar' + i + '"></div></div></div>';
     }).join('') + '<div class="quote" id="tip"></div><div id="commit"></div>';
