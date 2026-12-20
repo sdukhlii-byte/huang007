@@ -6,6 +6,17 @@
   <title>{% block title %}{{ cfg.BRAND }}{% endblock %}</title>
   <meta name="robots" content="{% block robots %}index,follow{% endblock %}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#7a4a1f">
+  {% set app_token = request.view_args.get('token') if request.view_args and request.path.startswith('/mi-plan/') else None %}
+  {% if app_token %}
+  <link rel="manifest" href="{{ url_for('pwa_manifest', token=app_token) }}">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="{{ cfg.BRAND }}">
+  {% endif %}
   {% if cfg.META_PIXEL_ID %}
   <script>
   !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
@@ -30,11 +41,9 @@
   {% block head %}{% endblock %}
 </head>
 <body>
+  {% block ticker %}{% endblock %}
   <div class="wrap {% block wrapclass %}{% endblock %}">
-    <div class="brand">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M12 6v7M9.5 8.5h5"/></svg>
-      {{ cfg.BRAND }}
-    </div>
+    {% block brand %}<div class="brand"><img src="{{ url_for('static', filename='img/logo.webp') }}" alt="{{ cfg.BRAND }}" width="164" height="38"></div>{% endblock %}
     {% block body %}{% endblock %}
     <footer class="site">
       <a href="/privacidad">Privacidad</a>·<a href="/terminos">Términos</a>·<a href="/reembolsos">Reembolsos</a>
@@ -42,6 +51,21 @@
       <div style="margin-top:6px">Este sitio no forma parte de Facebook ni de Meta Platforms, Inc.</div>
     </footer>
   </div>
+  {% if app_token %}
+  <nav class="tabbar">
+    <a href="{{ url_for('mi_plan', token=app_token) }}"{% if request.endpoint == 'mi_plan' %} class="on"{% endif %}><span>🏠</span>Mi plan</a>
+    <a href="{{ url_for('hoy', token=app_token) }}"{% if request.endpoint == 'dia' %} class="on"{% endif %}><span>📖</span>Hoy</a>
+    {% if lead is defined and lead.owns('audio') %}<a href="{{ url_for('producto', token=app_token, key='audio') }}"{% if request.view_args.get('key') == 'audio' %} class="on"{% endif %}><span>🎧</span>Audio</a>{% endif %}
+    {% if lead is defined and lead.owns('club') %}<a href="{{ url_for('club_home', token=app_token) }}"{% if request.endpoint in ('club_home', 'club_day') %} class="on"{% endif %}><span>📚</span>Club</a>{% endif %}
+  </nav>
+  <script>
+  (function () {
+    var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (standalone) document.documentElement.classList.add('is-app');
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+  })();
+  </script>
+  {% endif %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

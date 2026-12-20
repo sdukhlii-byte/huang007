@@ -8,6 +8,16 @@
 <p class="muted">{{ days[today-1].lectura }} · {{ lead.minutes or 10 }} min</p>
 <a class="btn" href="{{ url_for('dia', token=t, n=today) }}">Leer el día {{ today }} →</a>
 
+<div class="card install" id="install">
+  <img src="/static/icons/icon-192.png" alt="" width="56" height="56">
+  <div>
+    <b>Instala tu plan como una app</b>
+    <span class="small muted" id="inst-txt">Se abre con un toque desde tu pantalla de inicio, sin descargar nada de la tienda.</span>
+    <div id="inst-act"></div>
+  </div>
+</div>
+
+
 <div class="card">
   <h2 style="margin-top:0">Todos los días</h2>
   <div class="days">
@@ -69,6 +79,17 @@
 {% endif %}
 
 <details class="card">
+  <summary>Regalo: {{ guia.titulo }}</summary>
+  {% for sec in guia.secciones %}
+  <h3>{{ sec.titulo }}</h3>
+  {% for p in sec.parrafos or [] %}<p>{{ p }}</p>{% endfor %}
+  {% if sec.lista %}<ul>{% for it in sec.lista %}<li>{{ it }}</li>{% endfor %}</ul>{% endif %}
+  {% if sec.cierre %}<p><i>{{ sec.cierre }}</i></p>{% endif %}
+  {% endfor %}
+  <p class="small muted">El registro para marcar cada día está dentro de tu PDF.</p>
+</details>
+
+<details class="card">
   <summary>{{ intro.titulo }}</summary>
   {% for p in intro.parrafos %}<p>{{ p }}</p>{% endfor %}
 </details>
@@ -89,4 +110,15 @@
   {% endfor %}
 </div>
 {% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/install.js') }}"></script>
+<script>
+// Guarda por adelantado los próximos días para leerlos sin conexión.
+if ('serviceWorker' in navigator) navigator.serviceWorker.ready.then(function (r) {
+  var urls = [{% for n in range(today, [today + 4, total + 1]|min) %}{{ url_for('dia', token=t, n=n)|tojson }},{% endfor %}];
+  if (r.active) r.active.postMessage({ type: 'prefetch', urls: urls });
+});
+</script>
 {% endblock %}

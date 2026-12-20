@@ -5,6 +5,7 @@
 {% set price = '%.0f'|format(products.plan30.price) %}
 {% set full = '%.0f'|format(products.plan90.price) %}
 {% block wrapclass %}has-sticky{% endblock %}
+{% block ticker %}<div class="ticker" aria-hidden="true"><div class="ticker-in">{% for i in range(2) %}<span>📩 Acceso inmediato</span><span>🔒 Garantía de {{ cfg.GUARANTEE_DAYS }} días</span><span>✅ Pago único de ${{ price }}</span><span>🎁 2 regalos incluidos</span><span>📱 Como una app en tu celular</span>{% endfor %}</div></div>{% endblock %}
 {% block body %}
 {% if error %}<div class="card" style="border-color:#b33a2c">El pago no se completó. Puedes intentarlo de nuevo abajo.</div>{% endif %}
 <div class="deadline" id="deadline">Esta oferta se cierra en <b id="count">…</b></div>
@@ -37,13 +38,18 @@
 </div>
 
 <p>Cada día trae la lectura, el contexto, el versículo clave, qué significa, cómo vivirlo, una pregunta y una oración.</p>
-<p>Lo abres en el celular. También te llega cada mañana al correo. Y lo puedes descargar en PDF.</p>
+<p>Lo agregas a la pantalla de inicio de tu celular y se abre como una app. También te llega cada mañana al correo. Y lo puedes descargar en PDF.</p>
 <img class="viz" src="{{ url_for('static', filename='img/bundle-oferta.webp') }}" alt="Los primeros 30 días en libro, en PDF y en el celular" width="1080" height="787" loading="lazy" decoding="async">
 
 <div class="price"><span class="now">${{ price }}</span></div>
 <p class="center small muted">Pago único · {{ '%.0f'|format(products.plan30.price / 30 * 100) }} centavos de dólar por día · Garantía de {{ cfg.GUARANTEE_DAYS }} días</p>
 <button class="btn go-btn" id="go">Quiero mis primeros 30 días →<span class="sub">&nbsp;· ${{ price }}</span></button>
 
+<div class="bonus">
+  <img src="{{ url_for('static', filename='img/book-guia.webp') }}" alt="" width="572" height="900" loading="lazy">
+  <div><b>Incluye de regalo la guía «Cómo leer la Biblia sin perderte»</b>
+  <p>Y una hoja para marcar cada uno de tus 30 días.</p></div>
+</div>
 <h2>¿Por qué se cierra?</h2>
 <p>Porque es una oferta de entrada, no el precio normal.</p>
 <p>El reloj de arriba es tuyo: empezó cuando abriste esta página y dura {{ cfg.DOWNSELL_HOURS }} horas.</p>

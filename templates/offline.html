@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Sin conexión · {{ cfg.BRAND }}{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+{% block body %}
+<h1>Estás sin conexión</h1>
+<p>Los días que ya abriste siguen disponibles. Vuelve atrás para leerlos.</p>
+<p class="muted">Cuando vuelva la conexión, todo tu plan se abre de nuevo.</p>
+<button class="btn" onclick="history.back()">← Volver</button>
+{% endblock %}

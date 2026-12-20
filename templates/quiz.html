@@ -1,9 +1,16 @@
 {% extends "base.html" %}
 {% block title %}¿Cuánto entiendes realmente la Biblia? · {{ cfg.BRAND }}{% endblock %}
 {% block head %}<link rel="preload" as="image" href="{{ url_for('static', filename='img/quiz-hero.webp') }}">{% endblock %}
-{% block body %}
+{% block wrapclass %}quiz{% endblock %}
+{% block brand %}
+<div class="qhead">
+  <button class="back" id="back" style="visibility:hidden" aria-label="Atrás"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <img src="{{ url_for('static', filename='img/logo.webp') }}" alt="{{ cfg.BRAND }}" width="164" height="38">
+  <span></span>
+</div>
 <div class="progress"><div id="prog"></div></div>
-<button class="back" id="back" style="visibility:hidden">← Atrás</button>
+{% endblock %}
+{% block body %}
 <div id="screens"></div>
 
 <template id="tpl-email">
