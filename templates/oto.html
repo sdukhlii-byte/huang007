@@ -167,7 +167,7 @@
   {% if product.recurring %}
   <p class="small muted center">Se cobra ${{ '%.2f'|format(product.price) }} hoy y luego cada mes a la misma tarjeta, hasta que lo canceles. Cancelas cuando quieras desde tu área.</p>
   {% else %}
-  <p class="small muted center">Pago único de ${{ '%.0f'|format(product.price) }}. {{ c.why }}</p>
+  <p class="small muted center">Pago único de ${{ '%.0f'|format(product.price) }}. {% if saved_card %}{{ c.why }}{% else %}Lo agregas ahora en un solo paso, con Apple Pay, Google Pay o tu tarjeta.{% endif %}</p>
   {% endif %}
 </div>
 <button class="btn yes-btn" id="yes">{{ c.yes }} →</button>

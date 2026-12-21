@@ -526,7 +526,7 @@ def oto(step, lead_id):
         sample = content.day(lead.canon, 1)
     audio_sample = pdf.audio_files(lead.canon).get(1) if key == "audio" else None
     return render_template("oto.html", lead=lead, step=step, key=key, product=config.PRODUCTS[key], sample=sample,
-                           audio_sample=audio_sample,
+                           audio_sample=audio_sample, saved_card=bool(lead.whop_payment_method_id),
                            plan_id=config.whop_plan_id(key), payment=request.args.get("payment", ""),
                            error=request.args.get("error"))
 
