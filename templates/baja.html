@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Baja confirmada · {{ cfg.BRAND }}{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+{% block body %}
+<div class="card" style="text-align:center;margin-top:24px">
+  <h1 style="font-size:1.5rem">Listo, ya no recibirás estos correos</h1>
+  <p>Te diste de baja de los mensajes de {{ cfg.BRAND }} sobre ofertas y novedades.</p>
+  {% if lead.is_buyer %}
+  <p>Tu plan sigue activo: la lectura de cada día te seguirá llegando y siempre la tienes en <a href="{{ url_for('mi_plan', token=lead.access_token) }}">tu área</a>.</p>
+  {% endif %}
+</div>
+{% endblock %}

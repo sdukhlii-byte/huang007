@@ -43,11 +43,11 @@ META_PIXEL_ID = env("META_PIXEL_ID")
 META_CAPI_TOKEN = env("META_CAPI_TOKEN")
 META_TEST_EVENT_CODE = env("META_TEST_EVENT_CODE")
 
-# --- Mailchimp (marketing) ---
-MAILCHIMP_API_KEY = env("MAILCHIMP_API_KEY")  # xxxx-us21
-MAILCHIMP_LIST_ID = env("MAILCHIMP_LIST_ID")
+# --- Brevo: listas de contactos para envíos manuales (opcional) ---
+BREVO_LIST_LEADS = env("BREVO_LIST_LEADS")      # id numérico de la lista «Leads»
+BREVO_LIST_BUYERS = env("BREVO_LIST_BUYERS")    # id numérico de la lista «Compradores»
 
-# --- Correo transaccional (acceso + lectura diaria), cualquier SMTP / Mailchimp Transactional ---
+# --- Correo: acceso, lectura diaria y secuencias (Brevo API o cualquier SMTP) ---
 BREVO_API_KEY = env("BREVO_API_KEY")  # preferido: envía por HTTPS, sin puertos SMTP
 SMTP_HOST = env("SMTP_HOST")
 SMTP_PORT = int(env("SMTP_PORT", "587"))

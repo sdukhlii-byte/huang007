@@ -1,24 +1,19 @@
-# Secuencias de correo (Mailchimp Customer Journeys)
+# Secuencias de correo
 
-La app etiqueta a cada contacto automáticamente. Con estas etiquetas se construyen los journeys en
-Mailchimp (Automations → Customer Journeys). Merge tags disponibles:
-`*|PLANURL|*` (página de oferta de esa persona), `*|OFERTA|*` (oferta de entrada: primeros 30 días por $7; el plazo de 48 horas de cada persona empieza cuando abre el enlace), `*|ACCESO|*` (área del comprador), `*|NIVEL|*`,
+La app envía estas secuencias sola, por la API de Brevo, en el cron de cada hora
+(`services/sequences.py`). Cada correo se manda una vez por persona, con enlace de baja.
+Para cambiar un texto, edita su bloque aquí: asunto, preheader y cuerpo.
+
+Variables: `*|PLANURL|*` (página de oferta de esa persona), `*|OFERTA|*` (primeros 30 días por $7;
+el plazo de 48 horas empieza cuando abre el enlace), `*|ACCESO|*` (área del comprador), `*|NIVEL|*`,
 `*|OBJETIVO|*`, `*|MINUTOS|*`, `*|CANON|*`.
 
-| Etiqueta | Cuándo la pone la app |
-|---|---|
-| `quiz_completado` | Al dejar el correo en el quiz |
-| `canon_evangelico` / `canon_catolico` | Según la respuesta 1 del quiz |
-| `objetivo_*`, `nivel_*` | Según respuestas |
-| `checkout_iniciado` | Al pulsar «Quiero mi plan» (se quita al comprar) |
-| `comprador` | Compra del plan de 90 días o de los primeros 30 días |
-| `compro_plan30` / `compro_plan_resto` | Compró solo 30 días / completó los días 31 a 90 |
-| `compro_<producto>` | Por cada producto comprado (parabolas, oraciones, kit_lider, ninos, kit_lider_lite, ninos_lite, audio) |
-| `compro_club` / `club_baja` | Suscripción al Club activa / terminada |
-| `reembolso` | Reembolso procesado |
-
-> El acceso al producto y la lectura diaria los envía la propia app por SMTP. Mailchimp se usa para
-> recuperar no compradores y para la venta cruzada.
+Momentos y condiciones (en código, `services/sequences.py`):
+- A: desde que deja el correo; se detiene si compra.
+- B: desde que abre el pago sin terminar; se detiene si compra.
+- C y D: desde la primera compra del plan; C según lo que ya compró y su objetivo, D si no tiene el Club.
+- Nadie recibe dos correos de secuencia con menos de 20 horas entre ellos (salvo A1 y B1),
+  ni correos atrasados más de 48 horas, ni nada después de darse de baja o pedir reembolso.
 
 ---
 
@@ -176,7 +171,7 @@ La oferta dura 48 horas desde que abras el enlace.
 
 Cada paso lleva una condición: enviar solo si el contacto NO tiene la etiqueta del producto ofrecido.
 
-> Quien compró solo los 30 días recibe además, desde la propia app (no desde Mailchimp), seis correos con la
+> Quien compró solo los 30 días recibe además, desde la propia app (fuera de estas secuencias), seis correos con la
 > oferta de los días 31 a 90 por $9: los días 22, 27, 30, 31, 34 y 40 de su plan.
 
 ### C1 · Día 3 · si NO tiene `compro_parabolas`

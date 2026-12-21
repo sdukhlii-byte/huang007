@@ -12,7 +12,7 @@ from flask import Flask, abort, jsonify, redirect, render_template, request, sen
 
 import config
 from models import Entitlement, FunnelEvent, Lead, Order, Session, init_db, now
-from services import content, mailchimp, mailer, meta_capi, pdf, whop
+from services import contacts, content, mailer, meta_capi, pdf, sequences, whop
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("biblia")
@@ -302,7 +302,7 @@ def api_lead():
     s.add(lead)
     s.commit()
     track(lead.id, "lead", level=level, canon=canon, goal=lead.goal)
-    mailchimp.upsert_lead(lead, tags=["quiz_completado", f"canon_{canon}", f"objetivo_{lead.goal}", f"nivel_{level}"])
+    contacts.sync(lead)
     meta_capi.send_event("Lead", event_id=data.get("event_id") or f"lead_{lead.id}", lead=lead,
                          url=f"{config.BASE_URL}/quiz")
     return jsonify({"lead_id": lead.id, "redirect": url_for("resultado", lead_id=lead.id)})
@@ -370,7 +370,6 @@ def checkout_started(lead_id):
     if not lead.checkout_started_at:
         lead.checkout_started_at = now()
         Session().commit()
-        mailchimp.add_tags(lead.email, ["checkout_iniciado"])
     value = sum(config.PRODUCTS[k]["price"] for k in items)
     track(lead.id, "checkout_started", items=items)
     meta_capi.send_event("InitiateCheckout", event_id=data.get("event_id") or f"ic_{uuid.uuid4().hex}",
@@ -582,10 +581,8 @@ def fulfil_payment(p):
     if kind == "front" and str(meta.get("club") or "") == "1":
         start_club(lead)
 
-    tags = ["comprador"] + [f"compro_{k}" for k in keys]
-    mailchimp.upsert_lead(lead, tags=tags)
+    contacts.sync(lead, buyer=True)
     if kind == "front":
-        mailchimp.add_tags(lead.email, [], remove=["checkout_iniciado"])
         send_access_email(lead)
         meta_capi.send_event("Purchase", event_id=p["payment_id"], lead=lead, value=p["amount"],
                              custom={"content_ids": keys, "content_type": "product"})
@@ -621,7 +618,6 @@ def handle_membership(event):
     if ended:
         s.query(Entitlement).filter_by(lead_id=lead.id, product_key=config.CLUB).delete()
         s.commit()
-        mailchimp.add_tags(lead.email, ["club_baja"], remove=["compro_club"])
         track(lead.id, "club_ended", status=status)
     elif status in {"active", "trialing", "canceling"}:
         grant(lead, [config.CLUB])
@@ -640,7 +636,6 @@ def handle_refund(event):
         s.query(Entitlement).filter_by(lead_id=order.lead_id, product_key=key).delete()
     s.commit()
     lead = s.get(Lead, order.lead_id)
-    mailchimp.add_tags(lead.email, ["reembolso"])
     track(order.lead_id, "refund", items=order.product_keys)
 
 
@@ -924,7 +919,8 @@ def cron_daily():
             lead.last_daily_sent = n
             sent += 1
     s.commit()
-    return jsonify({"sent": sent, "unlock": unlock})
+    seq = sequences.run()
+    return jsonify({"sent": sent, "unlock": unlock, "secuencias": seq})
 
 
 # ---------------------------------------------------------------- legales y salud
@@ -947,6 +943,23 @@ def reembolsos():
 @app.get("/healthz")
 def healthz():
     return "ok"
+
+
+@app.route("/baja/<token>", methods=["GET", "POST"])
+def baja(token):
+    """Baja de las secuencias de marketing (la lectura diaria del plan comprado sigue llegando)."""
+    lead_id = sequences.lead_from_unsub(token)
+    lead = Session().get(Lead, lead_id) if lead_id else None
+    if not lead:
+        abort(404)
+    s = Session()
+    if not s.query(FunnelEvent.id).filter_by(lead_id=lead.id, step="unsub").first():
+        s.add(FunnelEvent(lead_id=lead.id, step="unsub", data_json="{}"))
+        s.commit()
+        contacts.unsubscribe(lead.email)
+    if request.method == "POST":  # baja en un clic desde Gmail/Yahoo (List-Unsubscribe-Post)
+        return "", 204
+    return render_template("baja.html", lead=lead)
 
 
 @app.get("/admin/test-email")
