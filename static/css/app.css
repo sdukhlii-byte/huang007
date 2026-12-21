@@ -359,3 +359,46 @@ body:not([data-step="0"]) .wrap.quiz footer.site { display: none; }
 .sample-audio { width: 100%; margin: 4px 0 0; }
 
 .tier-listen { margin-top: 8px; padding: 6px 12px; border: 1px solid #7a4a1e; border-radius: 999px; background: #fff; color: #7a4a1e; font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
+
+/* Perfil bíblico (arquetipo) */
+.arq { background: #fff; border: 2px solid var(--accent-2); border-radius: 18px; padding: 16px 16px 12px; margin: 8px 0 22px; box-shadow: var(--shadow); }
+.arq-k { font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-2); margin-bottom: 8px; }
+.arq-head { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.arq-img { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; flex: none; border: 3px solid #f1e3cf; }
+.arq-mono { display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; font: 700 2.2rem/1 Georgia, serif; }
+.arq-sub { font-size: .85rem; color: var(--muted); }
+.arq-name { font: 700 1.5rem/1.15 Georgia, serif; color: var(--ink); }
+.arq-tit { font-weight: 700; color: var(--accent); }
+.arq-verse { font-family: Georgia, serif; font-style: italic; background: #fbf5ec; border-left: 3px solid var(--accent-2); padding: 8px 12px; border-radius: 0 10px 10px 0; }
+.arq-verse span { font-style: normal; font-size: .8rem; color: var(--muted); white-space: nowrap; }
+.arq-reto { font-weight: 600; }
+.arq-lock { border-top: 1px dashed var(--line); margin-top: 6px; padding-top: 10px; }
+.arq-lock-h { font-size: .78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+.arq-lock p { margin: .25em 0; color: var(--muted); font-size: .95rem; }
+.arq-chip { display: flex; align-items: center; gap: 8px; background: #fff7ee; border: 1px solid #f0dcc2; border-radius: 999px; padding: 6px 12px; font-size: .9rem; margin: 0 0 12px; }
+.arq-chip img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+
+/* Camino por semanas */
+.wk { display: grid; gap: 8px; margin: 8px 0 6px; }
+.wk-w { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.wk-w.open { border-color: #e7d2b4; }
+.wk-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; cursor: default; list-style: none; }
+summary.wk-h { cursor: pointer; }
+summary.wk-h::-webkit-details-marker { display: none; }
+summary.wk-h::after { content: '▾'; margin-left: auto; color: var(--muted); }
+details[open] > summary.wk-h::after { content: '▴'; }
+.wk-h span { color: var(--accent); font-weight: 600; font-size: .9rem; }
+.wk-h small { color: var(--muted); font-size: .8rem; }
+.wk-w.open .wk-h small { margin-left: auto; }
+.wk ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.wk li { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid #f3eee6; font-size: .95rem; }
+.wk li i { margin-left: auto; font-style: normal; font-size: .75rem; color: var(--muted); white-space: nowrap; }
+.wk li.free i { color: var(--good); font-weight: 700; }
+.wk li.lock { color: #55545c; }
+.wk-n { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #f3ece2; color: var(--accent); font-size: .78rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.wk li.free .wk-n { background: var(--good); color: #fff; }
+
+/* Logos de pago */
+.pay-logos { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 0 2px; }
+.pay-logos svg { width: 40px; height: 25px; }
+.pay-logos span { font-size: .78rem; color: var(--muted); margin-left: 4px; }

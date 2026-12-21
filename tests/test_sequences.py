@@ -18,6 +18,13 @@ class SequencesTest(unittest.TestCase):
         if os.path.exists("/tmp/seq_test.db"):
             os.remove("/tmp/seq_test.db")
         init_db()
+        # config puede haberse cargado antes (en el test de flujo) sin BREVO_API_KEY
+        cls._en = mock.patch("services.mailer.enabled", return_value=True)
+        cls._en.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._en.stop()
 
     def _lead(self, hours_ago, goal="liderar"):
         s = Session()

@@ -247,6 +247,56 @@ def gimg(base, lead=None):
     return url_for("static", filename=f"img/{base}.webp")
 
 
+# Arquetipo del resultado: un personaje bíblico según la meta del test (y el nivel, para «acercarme»).
+# Versículos de la Reina-Valera 1909 (dominio público); en la versión católica, «el Señor» en lugar de «Jehová».
+ARQUETIPOS = {
+    "eunuco": ("El etíope", "El buscador",
+               "¿Y cómo podré, si alguno no me enseñare?", "Hechos 8:31",
+               "Tenía la Escritura en las manos y ganas de entenderla, pero nadie le había explicado el hilo. "
+               "Cuando alguien se lo mostró, todo cobró sentido en un solo viaje."),
+    "samuel": ("Samuel", "El que escucha",
+               "Habla, que tu siervo oye.", "1 Samuel 3:10",
+               "Ya conocía el templo y sus costumbres, pero quería oír a Dios de verdad. "
+               "Lo que le faltaba no era fe: era aprender a escuchar."),
+    "josue": ("Josué", "El que guía a su casa",
+              "Yo y mi casa serviremos a {DIOS}.", "Josué 24:15",
+              "No quiso vivir su fe solo para él. Decidió que en su casa se iba a conocer a Dios, "
+              "y fue el primero en dar el paso."),
+    "esdras": ("Esdras", "El maestro",
+               "Esdras había preparado su corazón para inquirir la ley de {DIOS}, y para hacer y enseñar.", "Esdras 7:10",
+               "Antes de enseñar al pueblo, se preparó él. Conocía la historia completa, "
+               "y por eso pudo explicarla a otros con claridad."),
+    "felipe": ("Felipe", "El que explica",
+               "¿Entiendes lo que lees?", "Hechos 8:30",
+               "Cuando le hicieron una pregunta difícil, no se quedó callado: empezó por ese pasaje "
+               "y explicó la historia completa hasta llegar a Jesús."),
+}
+GOAL_ARQ = {"familia": "josue", "liderar": "esdras", "responder": "felipe"}
+RETOS = {
+    "tiempo": "Tu reto: el tiempo. Por eso tu plan es de {m} minutos, ni uno más.",
+    "empezar": "Tu reto: saber por dónde empezar. Tu plan ya trae el orden, día por día.",
+    "dificil": "Tu reto: entender lo que lees. Cada día de tu plan viene explicado.",
+    "constancia": "Tu reto: no soltarlo a la mitad. Tu plan avanza contigo, y si fallas un día, retomas donde lo dejaste.",
+}
+
+
+def arquetipo(lead):
+    goal = lead.goal or "acercarme"
+    key = GOAL_ARQ.get(goal) or ("eunuco" if (lead.level or "principiante") == "principiante" else "samuel")
+    nombre, titulo, verso, ref, texto = ARQUETIPOS[key]
+    verso = verso.replace("{DIOS}", "el Señor" if lead.canon == "catolico" else "Jehová")
+    if lead.canon == "catolico":
+        verso = verso.replace("a el Señor", "al Señor").replace("de el Señor", "del Señor")
+    reto = RETOS.get((lead.answers or {}).get("barrera"), RETOS["empezar"]).format(m=lead.minutes or 10)
+    img = None
+    for name in (f"arquetipo-{key}-{gender_of(lead)}.webp", f"arquetipo-{key}.webp"):
+        if os.path.exists(os.path.join(IMG_DIR, name)):
+            img = url_for("static", filename=f"img/{name}")
+            break
+    return {"key": key, "nombre": nombre, "titulo": titulo, "verso": verso, "ref": ref,
+            "texto": texto, "reto": reto, "img": img}
+
+
 @app.template_global()
 def gendered_ready():
     """Bases con versión de hombre y de mujer, para el quiz (JS)."""
@@ -338,7 +388,8 @@ def resultado(lead_id):
     if variant == "single":
         plans["completo"] = None  # hides the plan selector; the page sells the $15 plan only
     track(lead.id, "offer_view", ab=variant)
-    return render_template("resultado.html", lead=lead, preview=days[:5], plans=plans, ab=variant,
+    return render_template("resultado.html", lead=lead, preview=days[:5], days=days, plans=plans, ab=variant,
+                           arq=arquetipo(lead),
                            audio_day1=pdf.audio_files(lead.canon).get(1),
                            testimonios=content.testimonios(), error=request.args.get("error"))
 

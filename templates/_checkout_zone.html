@@ -1,5 +1,6 @@
 <div id="checkout-zone" style="display:none">
   <h2>Completa tu pedido</h2>
+  {% if arq %}<p class="arq-chip">{% if arq.img %}<img src="{{ arq.img }}" alt="" width="28" height="28">{% endif %}Plan para tu perfil: <b>{{ arq.nombre }}, {{ arq.titulo|lower }}</b></p>{% endif %}
   {% if front == 'plan90' and plans.completo %}
   {% set T = {
     'plan30': ('Primeros 30 días', '', 'De la Creación a la salida de Egipto. Con la guía y el registro de regalo.', 'book-plan30.webp', 30),
@@ -45,6 +46,12 @@
     <p class="small muted pay-note">Tu tarjeta queda guardada de forma segura con nuestro procesador de pagos para que, si eliges algún extra después de esta compra, no tengas que escribirla otra vez. Ningún extra se cobra sin que tú lo confirmes.</p>
     <p class="pay-err" id="pay-err" role="alert"></p>
     <button class="btn" id="pay-btn" disabled>Pagar <span id="pay-total"></span> y abrir mi plan →</button>
+    <div class="pay-logos" aria-label="Aceptamos Visa, Mastercard y American Express">
+      <svg viewBox="0 0 48 30" role="img" aria-label="Visa"><rect width="48" height="30" rx="4" fill="#fff" stroke="#ddd"/><text x="24" y="20" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-style="italic" font-size="13" fill="#1a1f71">VISA</text></svg>
+      <svg viewBox="0 0 48 30" role="img" aria-label="Mastercard"><rect width="48" height="30" rx="4" fill="#fff" stroke="#ddd"/><circle cx="20" cy="15" r="8" fill="#eb001b"/><circle cx="28" cy="15" r="8" fill="#f79e1b" fill-opacity=".9"/></svg>
+      <svg viewBox="0 0 48 30" role="img" aria-label="American Express"><rect width="48" height="30" rx="4" fill="#2e77bc"/><text x="24" y="19" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="9" fill="#fff">AMEX</text></svg>
+      <span>🔒 Pago cifrado</span>
+    </div>
     <div id="pay-brand"></div>
     <p class="small muted" style="text-align:center">Pago seguro · Garantía de {{ cfg.GUARANTEE_DAYS }} días</p>
   </div>

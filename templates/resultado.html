@@ -28,6 +28,23 @@
 {% endif %}
 
 <img class="photo" src="{{ gimg('hero-orden', lead) }}" alt="Persona leyendo la Biblia con su plan en el celular" width="900" height="1125" fetchpriority="high" decoding="async">
+
+<div class="arq">
+  <div class="arq-k">Tu perfil bíblico</div>
+  <div class="arq-head">
+    {% if arq.img %}<img class="arq-img" src="{{ arq.img }}" alt="{{ arq.nombre }}" width="96" height="96" loading="lazy">{% else %}<span class="arq-img arq-mono" aria-hidden="true">{{ (arq.nombre[3:4] if arq.nombre.startswith('El ') else arq.nombre[:1])|upper }}</span>{% endif %}
+    <div><div class="arq-sub">Te pareces a</div><div class="arq-name">{{ arq.nombre }}</div><div class="arq-tit">{{ arq.titulo }}</div></div>
+  </div>
+  <p class="arq-verse">«{{ arq.verso }}» <span>{{ arq.ref }}</span></p>
+  <p>{{ arq.texto }}</p>
+  <p class="arq-reto">{{ arq.reto }}</p>
+  <div class="arq-lock">
+    <div class="arq-lock-h">Se abre con tu plan</div>
+    <p>🔒 Tu camino completo de 90 días, en el orden de la historia</p>
+    <p>🔒 La lectura explicada de cada día, para tu Biblia {{ 'católica' if lead.canon == 'catolico' else 'evangélica' }}</p>
+    <p>🔒 Tu registro de avance, día por día</p>
+  </div>
+</div>
 <p>Hola:</p>
 <p>Lo que vas a leer puede sonar un poco raro al principio.</p>
 <p>Pero al final todo va a tener sentido.</p>
@@ -97,8 +114,18 @@
 <p>Eso es un día.</p>
 {% set difs = (a.dificultades or [])|select('in', DIF)|list %}{% if difs %}{% set names = [] %}{% for x in difs %}{% set _ = names.append(DIF[x]) %}{% endfor %}<p>Y cada día termina con una aplicación para tu vida de hoy. También para {{ (names[:-1]|join(', ') ~ ' y ' ~ names[-1]) if names|length > 1 else names[0] }}.</p>{% endif %}
 <p>Ahora imagina 90, uno detrás de otro, contando una sola historia.</p>
-{% for d in preview[1:] %}<p style="margin-bottom:.35em"><b>Día {{ d.d }}:</b> {{ d.titulo }}</p>{% endfor %}
-<p class="muted">… y 85 días más, hasta el último capítulo del Apocalipsis.</p>
+<h2>Tu camino, semana por semana</h2>
+<p>Estos son los días reales de tu plan. Los tres primeros puedes verlos ya; el resto se abre con tu plan.</p>
+<div class="wk">
+{% for w in range(13) %}{% set wd = days[w*7:(w+1)*7] %}{% if wd %}
+{% set etapas = [] %}{% for d in wd %}{% if d.etapa not in etapas %}{% set _ = etapas.append(d.etapa) %}{% endif %}{% endfor %}
+{% if w < 2 %}<div class="wk-w open">{% else %}<details class="wk-w">{% endif %}
+  {% if w < 2 %}<div class="wk-h">{% else %}<summary class="wk-h">{% endif %}<b>Semana {{ w + 1 }}</b><span>{{ etapas|join(' · ') }}</span><small>Días {{ wd[0].d }}–{{ wd[-1].d }}</small>{% if w < 2 %}</div>{% else %}</summary>{% endif %}
+  <ul>{% for d in wd %}<li class="{{ 'free' if d.d <= 3 else 'lock' }}"><span class="wk-n">{{ d.d }}</span>{{ d.titulo }}<i>{{ 'Vista previa' if d.d <= 3 else '🔒' }}</i></li>{% endfor %}</ul>
+{% if w < 2 %}</div>{% else %}</details>{% endif %}
+{% endif %}{% endfor %}
+</div>
+<p class="muted small center">Toca una semana para ver sus días. Del Día 1 (la Creación) al Día 90 (el final del Apocalipsis).</p>
 
 <button class="btn go-btn" id="go">Quiero empezar mi Día 1 →<span class="sub">${{ price }} · pago único</span></button>
 
