@@ -48,6 +48,7 @@ MAILCHIMP_API_KEY = env("MAILCHIMP_API_KEY")  # xxxx-us21
 MAILCHIMP_LIST_ID = env("MAILCHIMP_LIST_ID")
 
 # --- Correo transaccional (acceso + lectura diaria), cualquier SMTP / Mailchimp Transactional ---
+BREVO_API_KEY = env("BREVO_API_KEY")  # preferido: envía por HTTPS, sin puertos SMTP
 SMTP_HOST = env("SMTP_HOST")
 SMTP_PORT = int(env("SMTP_PORT", "587"))
 SMTP_USER = env("SMTP_USER")

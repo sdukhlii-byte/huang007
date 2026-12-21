@@ -960,7 +960,8 @@ def admin_test_email():
     ok = mailer.send(to, "Prueba de correo · Biblia Clara",
                      "<p>Si lees esto, el envío de correos de Biblia Clara funciona. ✅</p>",
                      "Si lees esto, el envío de correos de Biblia Clara funciona.")
-    return jsonify(ok=ok, error=mailer.last_error, de=config.MAIL_FROM, smtp=config.SMTP_HOST)
+    return jsonify(ok=ok, error=mailer.last_error, de=config.MAIL_FROM,
+                   via="Brevo API" if config.BREVO_API_KEY else f"SMTP {config.SMTP_HOST}")
 
 
 @app.get("/admin/stats")

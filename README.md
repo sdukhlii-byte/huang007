@@ -152,3 +152,8 @@ OPENAI_API_KEY=... python scripts/generate_audio.py catolico
 
 - `https://ТВОЙ_ДОМЕН/admin/stats?token=CRON_TOKEN` — página con abandono del quiz por pantalla, test A/B de tarifas y embudo. JSON: `&format=json`.
 - Test A/B en `/resultado`: mitad de los leads ve el selector de 3 planes, mitad solo el plan de $15. Variable `AB_TIERS`: `split` (por defecto), `tiers` (todos ven 3 planes) o `single` (todos ven solo $15). Decide por «$ por lead», no solo por conversión.
+
+
+## Correo (Brevo)
+
+Railway Hobby bloquea los puertos SMTP. Usa la API HTTPS de Brevo: variable `BREVO_API_KEY` (Brevo → SMTP & API → API keys) y `MAIL_FROM` con un remitente verificado. Con `BREVO_API_KEY` puesta, `SMTP_*` se ignoran. Prueba: `/admin/test-email?token=CRON_TOKEN&to=tu@correo.com`.
