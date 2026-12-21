@@ -6,7 +6,6 @@
 {% set mins = lead.minutes or 10 %}
 {% set price = '%.0f'|format(products.plan90.price) %}
 {% set d1 = preview[0] %}
-{% set cat = lead.canon == 'catolico' %}{% set ok = (1 if a.q_libros == ('73' if cat else '66') else 0) + (1 if a.q_cartas == 'pablo' else 0) + (1 if a.q_mar == 'exodo' else 0) %}
 {% set DIF = {'estres': 'el estrés', 'culpa': 'la culpa', 'soledad': 'la soledad', 'pantallas': 'el tiempo que se va en el celular', 'cansancio': 'el cansancio', 'dudas': 'las dudas de fe'} %}
 {% block wrapclass %}has-sticky{% endblock %}
 {% block ticker %}<div class="ticker" aria-hidden="true"><div class="ticker-in">{% for i in range(2) %}<span>📩 Acceso inmediato</span><span>🔒 Garantía de {{ cfg.GUARANTEE_DAYS }} días</span><span>✅ Plan de pago único</span><span>🎁 2 regalos incluidos</span><span>📱 Como una app en tu celular</span>{% endfor %}</div></div>{% endblock %}
@@ -14,7 +13,7 @@
 {% if error %}<div class="card" style="border-color:#b33a2c">El pago no se completó. Puedes intentarlo de nuevo abajo.</div>{% endif %}
 
 <div class="letter">
-<span class="badge">Tu resultado: nivel {{ (lead.level or 'principiante')|capitalize }} · acertaste {{ ok }} de 3</span>
+<span class="badge">Tu resultado: nivel {{ (lead.level or 'principiante')|capitalize }} · acertaste {{ ok }} de 5</span>{% if avg %}<span class="avg-note">Promedio de tu edad: {{ ('%.1f'|format(avg.avg)).replace('.', ',') }} de 5 ({{ avg.n }} personas)</span>{% endif %}
 <div class="level">{% for i in range(3) %}<span class="{{ 'on' if i < lvl }}"></span>{% endfor %}</div>
 
 <h1>No te falta fe.<br>No te falta disciplina.<br><span class="hl">Te falta el orden.</span></h1>

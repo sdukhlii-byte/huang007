@@ -52,12 +52,16 @@
       opts: [['historia', '🧩', 'Entender la historia completa'], ['orar', '🙏', 'Orar con más confianza'],
              ['responder', '💬', 'Saber responder preguntas'], ['constancia', '📅', 'Leer con constancia'],
              ['ensenar', '👥', 'Poder enseñar a otros'], ['paz', '🕊️', 'Sentir más paz']] },
-    { id: 'q_libros', quiz: true, sec: 'Pregunta rápida 1 de 3', title: '¿Cuántos libros tiene tu Biblia?',
+    { id: 'q_libros', quiz: true, sec: 'Pregunta rápida 1 de 5', title: '¿Cuántos libros tiene tu Biblia?',
       opts: [['39', '', '39'], ['66', '', '66'], ['73', '', '73'], ['100', '', '100']] },
-    { id: 'q_cartas', quiz: true, sec: 'Pregunta rápida 2 de 3', title: '¿Quién escribió la mayoría de las cartas del Nuevo Testamento?',
+    { id: 'q_cartas', quiz: true, sec: 'Pregunta rápida 2 de 5', title: '¿Quién escribió la mayoría de las cartas del Nuevo Testamento?',
       opts: [['pedro', '', 'Pedro'], ['pablo', '', 'Pablo'], ['juan', '', 'Juan'], ['santiago', '', 'Santiago']] },
-    { id: 'q_mar', quiz: true, sec: 'Pregunta rápida 3 de 3', title: '¿En qué libro cruza Moisés el Mar Rojo?',
+    { id: 'q_mar', quiz: true, sec: 'Pregunta rápida 3 de 5', title: '¿En qué libro cruza Moisés el Mar Rojo?',
       opts: [['genesis', '', 'Génesis'], ['exodo', '', 'Éxodo'], ['numeros', '', 'Números'], ['josue', '', 'Josué']] },
+    { id: 'q_abraham', quiz: true, sec: 'Pregunta rápida 4 de 5', title: '¿Quién vivió primero?',
+      opts: [['moises', '', 'Moisés'], ['david', '', 'El rey David'], ['abraham', '', 'Abraham'], ['daniel', '', 'El profeta Daniel']] },
+    { id: 'q_david', quiz: true, sec: 'Pregunta rápida 5 de 5', title: '¿Quién vino antes: el rey David o el profeta Daniel?',
+      opts: [['david', '', 'El rey David'], ['daniel', '', 'El profeta Daniel'], ['igual', '', 'Vivieron en la misma época']] },
     { id: 'info', type: 'info',
       title: 'La Biblia no está escrita en orden cronológico.',
       body: ['Por eso es tan fácil perderse al leerla de principio a fin. Tu plan ordena la historia por ti.'],
@@ -278,11 +282,13 @@
     var checks = [
       [answers.q_libros === (cat ? '73' : '66'), cat ? 'Tu Biblia católica tiene 73 libros.' : 'Tu Biblia tiene 66 libros (73 en la Biblia católica).'],
       [answers.q_cartas === 'pablo', 'Pablo escribió la mayoría de las cartas del Nuevo Testamento.'],
-      [answers.q_mar === 'exodo', 'Moisés cruza el Mar Rojo en el libro de Éxodo.']
+      [answers.q_mar === 'exodo', 'Moisés cruza el Mar Rojo en el libro de Éxodo.'],
+      [answers.q_abraham === 'abraham', 'Abraham vivió varios siglos antes que Moisés.'],
+      [answers.q_david === 'david', 'El rey David vivió unos 400 años antes que el profeta Daniel.']
     ];
     var ok = checks.filter(function (c) { return c[0]; }).length;
     var score = ok + (answers.frecuencia === 'diario' ? 1 : 0);
-    var lvl = score <= 1 ? 1 : (score <= 3 ? 2 : 3);
+    var lvl = score <= 2 ? 1 : (score <= 4 ? 2 : 3);
     var names = ['Principiante', 'Intermedio', 'Avanzado'];
     var texts = [
       'Conoces historias sueltas, pero todavía no el hilo que las une. Es el punto de partida más común, y el que más rápido avanza con un orden claro.',
@@ -296,9 +302,10 @@
       '<div class="level">' + [1, 2, 3].map(function (i) { return '<span class="' + (i <= lvl ? 'on' : '') + '"></span>'; }).join('') + '</div>' +
       '<div class="pf-scale"><span>Principiante</span><span>Intermedio</span><span>Avanzado</span></div>' +
       '<p style="margin:14px 0 0">' + texts[lvl - 1] + '</p></div>' +
-      '<div class="card"><div class="pf-row"><span>Preguntas rápidas</span><b>Acertaste ' + ok + ' de 3</b></div>' +
+      '<div class="card"><div class="pf-row"><span>Preguntas rápidas</span><b>Acertaste ' + ok + ' de 5</b></div>' +
+      '<div class="pf-avg" id="pf-avg"></div>' +
       checks.map(function (c) { return '<div class="pf-check ' + (c[0] ? 'ok' : 'ko') + '"><i>' + (c[0] ? '✓' : '✕') + '</i>' + c[1] + '</div>'; }).join('') +
-      (ok < 3 ? '<p class="small muted" style="margin:10px 0 0">No es tu culpa: la Biblia no está escrita en orden, y así es fácil confundir los detalles.</p>' : '') + '</div>' +
+      (ok < 5 ? '<p class="small muted" style="margin:10px 0 0">No es tu culpa: la Biblia no está escrita en orden, y así es fácil confundir los detalles.</p>' : '') + '</div>' +
       '<div class="card">' +
       '<div class="pf-row"><span>Lo que más te frena</span><b>' + (LABELS.barrera[answers.barrera] || '—') + '</b></div>' +
       '<div class="pf-row"><span>Tu meta</span><b>' + (LABELS.objetivo[answers.objetivo] || '—') + '</b></div>' +
@@ -307,6 +314,12 @@
       '</div>' + path() + '<button class="btn" id="next">Recibir mi plan →</button>';
     document.getElementById('next').onclick = next;
     px('QuizProfile', {}, null, true);
+    if (answers.edad) {
+      fetch('/api/promedio?edad=' + encodeURIComponent(answers.edad)).then(function (r) { return r.json(); }).then(function (d) {
+        var box = document.getElementById('pf-avg');
+        if (box && d && d.n) box.innerHTML = 'Promedio de las ' + d.n + ' personas de ' + answers.edad.replace('-', ' a ') + ' años que hicieron el test: <b>' + String(d.avg).replace('.', ',') + ' de 5</b>';
+      }).catch(function () {});
+    }
   }
 
   var DOMAINS = ['gmail.com', 'hotmail.com', 'outlook.com', 'yahoo.com', 'icloud.com', 'live.com', 'hotmail.es', 'yahoo.es', 'outlook.es', 'yahoo.com.mx', 'hotmail.com.ar', 'msn.com', 'aol.com', 'protonmail.com'];

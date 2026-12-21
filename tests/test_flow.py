@@ -30,7 +30,7 @@ from services import content, whop  # noqa: E402
 
 ANSWERS = {"tradicion": "evangelico", "edad": "45-54", "frecuencia": "rara", "entiendes": "partes",
            "barrera": "dificil", "objetivo": "liderar", "q_libros": "66", "q_cartas": "pablo",
-           "q_mar": "genesis", "minutos": "15", "compromiso": "si",
+           "q_mar": "genesis", "q_abraham": "abraham", "q_david": "daniel", "minutos": "15", "compromiso": "si",
            "duda": "google", "explicar": "poco", "pregunta_dificil": "si", "dificultades": ["estres", "culpa", "soledad"],
            "ejemplo": "hijos", "cambio": ["historia", "orar"]}
 
@@ -61,7 +61,7 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(self.c.post("/api/lead", json={"answers": ANSWERS, "email": "malo"}).status_code, 400)
         lid = self._lead()
         lead = Session().get(Lead, lid)
-        self.assertEqual(lead.level, "intermedio")  # 2 aciertos
+        self.assertEqual(lead.level, "intermedio")  # 3 aciertos de 5
         self.assertEqual(lead.minutes, 15)
         r = self.c.get(f"/resultado/{lid}")
         self.assertEqual(r.status_code, 200)

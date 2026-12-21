@@ -5,6 +5,7 @@ Producción (Railway): gunicorn app:app
 import json
 import os
 import logging
+import time
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -51,7 +52,18 @@ def _static_version(endpoint, values):
             pass
 init_db()
 
-CORRECT = {"q_libros": {"evangelico": "66", "catolico": "73"}, "q_cartas": "pablo", "q_mar": "exodo"}
+CORRECT = {"q_libros": {"evangelico": "66", "catolico": "73"}, "q_cartas": "pablo", "q_mar": "exodo",
+           "q_abraham": "abraham", "q_david": "david"}
+KNOWLEDGE = ("q_libros", "q_cartas", "q_mar", "q_abraham", "q_david")
+
+
+def correct_count(answers, canon):
+    """Aciertos de las 5 preguntas rápidas del test."""
+    n = 0
+    for k in KNOWLEDGE:
+        right = CORRECT[k][canon] if isinstance(CORRECT[k], dict) else CORRECT[k]
+        n += 1 if (answers or {}).get(k) == right else 0
+    return n
 OTO_STEPS = ("1", "1d", "2", "3")
 
 
@@ -97,16 +109,8 @@ def lead_by_token(token):
 
 
 def score_answers(answers, canon):
-    score = 0
-    if answers.get("q_libros") == CORRECT["q_libros"][canon]:
-        score += 1
-    if answers.get("q_cartas") == CORRECT["q_cartas"]:
-        score += 1
-    if answers.get("q_mar") == CORRECT["q_mar"]:
-        score += 1
-    if answers.get("frecuencia") == "diario":
-        score += 1
-    level = "principiante" if score <= 1 else ("intermedio" if score <= 3 else "avanzado")
+    score = correct_count(answers, canon) + (1 if answers.get("frecuencia") == "diario" else 0)
+    level = "principiante" if score <= 2 else ("intermedio" if score <= 4 else "avanzado")
     return score, level
 
 
@@ -338,6 +342,37 @@ def apple_pay_domain_file():
     return app.response_class(_APPLE_PAY_FILE["body"], mimetype="text/plain")
 
 
+AVG_MIN_N = 30
+_avg_cache = {}
+
+
+def age_average(age):
+    """Promedio real de aciertos (de 5) de quienes hicieron el test en ese rango de edad.
+    Solo cuenta a quienes respondieron las 5 preguntas; None si hay menos de AVG_MIN_N."""
+    if not age:
+        return None
+    hit = _avg_cache.get(age)
+    if hit and time.time() - hit[0] < 600:
+        return hit[1]
+    total = n = 0
+    for answers_json, canon in Session().query(Lead.answers_json, Lead.canon).filter(Lead.age == age).all():
+        try:
+            a = json.loads(answers_json or "{}")
+        except ValueError:
+            continue
+        if all(k in a for k in KNOWLEDGE):
+            total += correct_count(a, canon or "evangelico")
+            n += 1
+    res = {"n": n, "avg": round(total / n, 1)} if n >= AVG_MIN_N else None
+    _avg_cache[age] = (time.time(), res)
+    return res
+
+
+@app.get("/api/promedio")
+def api_promedio():
+    return jsonify(age_average(request.args.get("edad", "")[:10]) or {})
+
+
 @app.post("/api/lead")
 def api_lead():
     data = request.get_json(force=True, silent=True) or {}
@@ -406,7 +441,8 @@ def resultado(lead_id):
         plans["completo"] = None  # hides the plan selector; the page sells the $15 plan only
     track(lead.id, "offer_view", ab=variant)
     return render_template("resultado.html", lead=lead, preview=days[:5], days=days, plans=plans, ab=variant,
-                           arq=arquetipo(lead),
+                           arq=arquetipo(lead), ok=correct_count(lead.answers, lead.canon or "evangelico"),
+                           avg=age_average(lead.age),
                            audio_day1=pdf.audio_files(lead.canon).get(1),
                            testimonios=content.testimonios(), error=request.args.get("error"))
 

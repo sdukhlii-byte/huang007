@@ -410,3 +410,7 @@ details[open] > summary.wk-h::after { content: '▴'; }
 .wk-prev p { margin: .4em 0; }
 .wk-verse { font-family: Georgia, serif; font-style: italic; }
 .wk-verse span { font-style: normal; font-size: .78rem; color: var(--muted); }
+
+.pf-avg { font-size: .9rem; color: var(--muted); margin: 4px 0 8px; }
+.pf-avg:empty { display: none; }
+.avg-note { display: block; font-size: .85rem; color: var(--muted); margin: 6px 0 0; }
