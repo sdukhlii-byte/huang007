@@ -321,6 +321,23 @@ def quiz():
     return render_template("quiz.html")
 
 
+_APPLE_PAY_FILE = {}
+
+
+@app.get("/.well-known/apple-developer-merchantid-domain-association")
+def apple_pay_domain_file():
+    """Archivo de verificación de Apple Pay para el checkout embebido de Whop.
+    Se baja una vez de whop.com y queda en memoria."""
+    if "body" not in _APPLE_PAY_FILE:
+        import requests
+        r = requests.get("https://whop.com/.well-known/apple-platform-integrator/"
+                         "apple-developer-merchantid-domain-association", timeout=10)
+        if r.status_code != 200:
+            abort(502)
+        _APPLE_PAY_FILE["body"] = r.content
+    return app.response_class(_APPLE_PAY_FILE["body"], mimetype="text/plain")
+
+
 @app.post("/api/lead")
 def api_lead():
     data = request.get_json(force=True, silent=True) or {}
