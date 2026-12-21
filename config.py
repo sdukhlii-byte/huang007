@@ -23,6 +23,8 @@ GUARANTEE_DAYS = int(env("GUARANTEE_DAYS", "30"))
 # Precio tachado ("antes $37"): actívalo solo si de verdad vendiste a ese precio (precio de referencia real).
 # VSL opcional (mp4 vertical 9:16 o URL de embed). Si está vacío, la página es solo carta.
 VIDEO_URL = env("VIDEO_URL")
+# Segundo del VSL en que aparecen los botones de compra (hasta entonces, ocultos)
+VIDEO_CTA_AT = int(env("VIDEO_CTA_AT", "225") or 225)
 SHOW_COMPARE_AT = env("SHOW_COMPARE_AT", "false").lower() == "true"
 
 # --- Whop ---

@@ -20,10 +20,12 @@
 <p class="lead-sub">Con el <b>Método del Hilo</b> recorres y entiendes toda la Biblia en 90 días: los pasajes clave en el orden en que pasó la historia, con {{ mins }} minutos al día.</p>
 
 {% if cfg.VIDEO_URL %}
-<div class="vsl">
-  {% if cfg.VIDEO_URL.endswith('.mp4') %}<video src="{{ cfg.VIDEO_URL }}" controls playsinline preload="metadata"></video>
+<div class="vsl" id="vsl" data-cta-at="{{ cfg.VIDEO_CTA_AT }}" data-lead="{{ lead.id }}" data-unlocked="{{ '1' if lead.checkout_started_at else '' }}">
+  {% if cfg.VIDEO_URL.endswith('.mp4') %}<video id="vsl-video" src="{{ cfg.VIDEO_URL }}" autoplay muted playsinline preload="auto"></video>
+  <button type="button" class="vsl-sound" id="vsl-sound"><b>Tu video ya comenzó</b><span>🔊 Toca para escuchar</span></button>
   {% else %}<iframe src="{{ cfg.VIDEO_URL }}" allow="autoplay; fullscreen" allowfullscreen></iframe>{% endif %}
 </div>
+<script>(function(){var b=document.getElementById('vsl'),s=b.dataset.unlocked;try{s=s||localStorage.getItem('cta_'+b.dataset.lead)}catch(e){}if(!s&&location.hash!=='#comprar')document.documentElement.classList.add('cta-locked')})();</script>
 {% endif %}
 
 <img class="photo" src="{{ gimg('hero-orden', lead) }}" alt="Persona leyendo la Biblia con su plan en el celular" width="900" height="1125" fetchpriority="high" decoding="async">
@@ -238,4 +240,24 @@
 {% endblock %}
 {% block scripts %}
 {% set front = "plan90" %}{% include "_checkout_js.html" %}
+{% if cfg.VIDEO_URL %}
+<script>
+(function () {
+  // Con VSL, los botones de compra (y la barra fija) se muestran solo cuando el video llega a data-cta-at.
+  // Quien ya los vio, o ya abrió el checkout, los ve al volver.
+  var box = document.getElementById('vsl'); if (!box) return;
+  var at = +box.dataset.ctaAt || 225, key = 'cta_' + box.dataset.lead, root = document.documentElement;
+  function unlock() { root.classList.remove('cta-locked'); try { localStorage.setItem(key, '1'); } catch (e) {} }
+  if (!root.classList.contains('cta-locked')) return;
+  var v = document.getElementById('vsl-video'), snd = document.getElementById('vsl-sound');
+  if (v) {
+    v.addEventListener('timeupdate', function () { if (v.currentTime >= at) unlock(); });
+    if (snd) snd.addEventListener('click', function () { v.muted = false; v.currentTime = 0; v.play(); snd.remove(); });
+    v.addEventListener('click', function () { if (snd && snd.isConnected) return; v.paused ? v.play() : v.pause(); });
+  } else {
+    setTimeout(unlock, at * 1000);  // iframe (otro reproductor): por tiempo desde que se abre la página
+  }
+})();
+</script>
+{% endif %}
 {% endblock %}

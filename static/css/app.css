@@ -414,3 +414,13 @@ details[open] > summary.wk-h::after { content: '▴'; }
 .pf-avg { font-size: .9rem; color: var(--muted); margin: 4px 0 8px; }
 .pf-avg:empty { display: none; }
 .avg-note { display: block; font-size: .85rem; color: var(--muted); margin: 6px 0 0; }
+
+/* VSL: botones de compra ocultos hasta el segundo VIDEO_CTA_AT */
+.cta-locked .go-btn, .cta-locked #sticky, .cta-locked #checkout-zone { display: none !important; }
+.vsl { position: relative; }
+.vsl video { width: 100%; display: block; border-radius: 14px; background: #000; }
+.vsl-sound { position: absolute; inset: 0; margin: auto; width: 70%; height: 46%; border: 0; border-radius: 16px;
+  background: rgba(20, 14, 8, .78); color: #fff; font: inherit; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.vsl-sound b { font-size: 1.25rem; }
+.vsl-sound span { font-size: 1.05rem; }
