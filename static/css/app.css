@@ -357,3 +357,5 @@ body:not([data-step="0"]) .wrap.quiz footer.site { display: none; }
 @media (max-width: 360px) { .vs { grid-template-columns: 1fr; } }
 
 .sample-audio { width: 100%; margin: 4px 0 0; }
+
+.tier-listen { margin-top: 8px; padding: 6px 12px; border: 1px solid #7a4a1e; border-radius: 999px; background: #fff; color: #7a4a1e; font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }

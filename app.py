@@ -339,6 +339,7 @@ def resultado(lead_id):
         plans["completo"] = None  # hides the plan selector; the page sells the $15 plan only
     track(lead.id, "offer_view", ab=variant)
     return render_template("resultado.html", lead=lead, preview=days[:5], plans=plans, ab=variant,
+                           audio_day1=pdf.audio_files(lead.canon).get(1),
                            testimonios=content.testimonios(), error=request.args.get("error"))
 
 

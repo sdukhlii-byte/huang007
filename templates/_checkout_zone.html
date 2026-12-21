@@ -14,6 +14,7 @@
       <span class="tier-body">
         <span class="tier-top"><b>{{ T[k][0] }}</b>{% if T[k][1] %}<span class="tier-tag{{ ' best' if k == 'completo' }}">{{ T[k][1] }}</span>{% endif %}</span>
         <span class="tier-desc">{{ T[k][2] }}</span>
+        {% if k == 'completo' and audio_day1 %}<button type="button" class="tier-listen" data-src="{{ audio_day1 }}">▶ Escucha el audio del Día 1</button>{% endif %}
       </span>
       <span class="tier-price"><b>${{ '%.0f'|format(products[k].price) }}</b><small>{{ (products[k].price / T[k][4] * 100)|round|int }} ¢/día</small></span>
     </label>
@@ -50,3 +51,16 @@
   {% endif %}
   <div id="whop-checkout"></div>
 </div>
+
+<script>
+(function () {
+  var a = null;
+  document.querySelectorAll('.tier-listen').forEach(function (b) {
+    b.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();  // escuchar no cambia el plan elegido
+      if (!a) { a = new Audio(b.dataset.src); a.onended = function () { b.textContent = '▶ Escucha el audio del Día 1'; }; }
+      if (a.paused) { a.play(); b.textContent = '❚❚ Pausa'; } else { a.pause(); b.textContent = '▶ Seguir escuchando'; }
+    });
+  });
+})();
+</script>
