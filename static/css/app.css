@@ -355,3 +355,5 @@ body:not([data-step="0"]) .wrap.quiz footer.site { display: none; }
 .vs-h { font-weight: 700; font-size: .95rem; margin-bottom: 10px; }
 .vs-col:not(.on) { color: #6b6258; }
 @media (max-width: 360px) { .vs { grid-template-columns: 1fr; } }
+
+.sample-audio { width: 100%; margin: 4px 0 0; }

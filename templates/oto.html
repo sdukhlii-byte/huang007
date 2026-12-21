@@ -130,6 +130,10 @@
   {% set VIZ = {'kit_lider': ('pdf-kit.webp', 1080, 623), 'kit_lider_lite': ('pdf-kit.webp', 1080, 623), 'ninos': ('pdf-ninos.webp', 1080, 623), 'ninos_lite': ('pdf-ninos.webp', 1080, 623), 'audio': ('phone-audio.webp', 600, 1176), 'club': ('phone-club.webp', 600, 1176)}[key] %}
   <img class="viz{{ ' phone' if VIZ[2] > VIZ[1] }}" src="{{ url_for('static', filename='img/' ~ VIZ[0]) }}" alt="{{ product.name }}" width="{{ VIZ[1] }}" height="{{ VIZ[2] }}" decoding="async">
   <p><b>{{ c.sample_title }}</b></p>
+  {% if key == 'audio' and audio_sample %}
+  <audio class="sample-audio" controls preload="none" src="{{ audio_sample }}"></audio>
+  <p class="small" style="margin-top:4px">Dale play: es el audio real del Día 1, tal como lo vas a recibir.</p>
+  {% endif %}
   <div class="sample">
   {% if key in ('kit_lider', 'kit_lider_lite') %}
     <div class="sec-label" style="margin-top:0">{{ sample.titulo }} · {{ sample.ref }}</div>
