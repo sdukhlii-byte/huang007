@@ -949,6 +949,20 @@ def healthz():
     return "ok"
 
 
+@app.get("/admin/test-email")
+def admin_test_email():
+    """Envía un correo de prueba: /admin/test-email?token=CRON_TOKEN&to=tu@correo.com"""
+    if request.args.get("token") != config.CRON_TOKEN:
+        abort(403)
+    to = (request.args.get("to") or "").strip()
+    if "@" not in to:
+        return jsonify(ok=False, error="Falta ?to=tu@correo.com"), 400
+    ok = mailer.send(to, "Prueba de correo · Biblia Clara",
+                     "<p>Si lees esto, el envío de correos de Biblia Clara funciona. ✅</p>",
+                     "Si lees esto, el envío de correos de Biblia Clara funciona.")
+    return jsonify(ok=ok, error=mailer.last_error, de=config.MAIL_FROM, smtp=config.SMTP_HOST)
+
+
 @app.get("/admin/stats")
 def admin_stats():
     """Embudo por paso, abandono del quiz y test A/B de tarifas (protegido con CRON_TOKEN)."""

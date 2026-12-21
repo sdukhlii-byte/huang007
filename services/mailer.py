@@ -6,6 +6,7 @@ from email.message import EmailMessage
 import config
 
 log = logging.getLogger(__name__)
+last_error = None
 
 
 def enabled():
@@ -13,7 +14,10 @@ def enabled():
 
 
 def send(to, subject, html, text=None):
+    global last_error
+    last_error = None
     if not (enabled() and to):
+        last_error = "SMTP no configurado (faltan SMTP_HOST o SMTP_USER)"
         log.info("SMTP desactivado; correo no enviado a %s: %s", to, subject)
         return False
     msg = EmailMessage()
@@ -29,5 +33,6 @@ def send(to, subject, html, text=None):
             s.send_message(msg)
         return True
     except (smtplib.SMTPException, OSError) as exc:
+        last_error = f"{type(exc).__name__}: {exc}"
         log.warning("SMTP error: %s", exc)
         return False
