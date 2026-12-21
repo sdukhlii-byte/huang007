@@ -121,7 +121,7 @@
 {% set etapas = [] %}{% for d in wd %}{% if d.etapa not in etapas %}{% set _ = etapas.append(d.etapa) %}{% endif %}{% endfor %}
 {% if w < 2 %}<div class="wk-w open">{% else %}<details class="wk-w">{% endif %}
   {% if w < 2 %}<div class="wk-h">{% else %}<summary class="wk-h">{% endif %}<b>Semana {{ w + 1 }}</b><span>{{ etapas|join(' · ') }}</span><small>Días {{ wd[0].d }}–{{ wd[-1].d }}</small>{% if w < 2 %}</div>{% else %}</summary>{% endif %}
-  <ul>{% for d in wd %}<li class="{{ 'free' if d.d <= 3 else 'lock' }}"><span class="wk-n">{{ d.d }}</span>{{ d.titulo }}<i>{{ 'Vista previa' if d.d <= 3 else '🔒' }}</i></li>{% endfor %}</ul>
+  <ul>{% for d in wd %}{% if d.d <= 3 %}<li class="free"><details><summary><span class="wk-n">{{ d.d }}</span>{{ d.titulo }}<i>Ver ▾</i></summary><div class="wk-prev"><b>{{ d.lectura }}</b><p>{{ d.contexto }}</p>{% if d.clave_texto %}<p class="wk-verse">«{{ d.clave_texto }}» <span>{{ d.clave }}</span></p>{% endif %}<p class="muted small">El resto del día (qué significa, para tu vida hoy y la oración) está en tu plan.</p></div></details></li>{% else %}<li class="lock"><span class="wk-n">{{ d.d }}</span>{{ d.titulo }}<i>🔒</i></li>{% endif %}{% endfor %}</ul>
 {% if w < 2 %}</div>{% else %}</details>{% endif %}
 {% endif %}{% endfor %}
 </div>

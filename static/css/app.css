@@ -402,3 +402,11 @@ details[open] > summary.wk-h::after { content: '▴'; }
 .pay-logos { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 0 2px; }
 .pay-logos svg { width: 40px; height: 25px; }
 .pay-logos span { font-size: .78rem; color: var(--muted); margin-left: 4px; }
+.wk li.free { display: block; }
+.wk li.free summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
+.wk li.free summary::-webkit-details-marker { display: none; }
+.wk li.free details[open] i { visibility: hidden; }
+.wk-prev { background: #f6fbf7; border-radius: 10px; padding: 8px 12px; margin: 8px 0 4px 34px; font-size: .92rem; }
+.wk-prev p { margin: .4em 0; }
+.wk-verse { font-family: Georgia, serif; font-style: italic; }
+.wk-verse span { font-style: normal; font-size: .78rem; color: var(--muted); }
