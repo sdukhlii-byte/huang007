@@ -62,7 +62,7 @@ PRODUCTS = {
     "plan90": {
         "name": "Plan Bíblico Personalizado de 90 días",
         "short": "Tu plan de 90 días",
-        "price": 15.00, "compare_at": 37.00, "role": "front",
+        "price": 17.00, "compare_at": 37.00, "role": "front",
     },
     "completo": {
         "name": "Plan Completo: 90 días + audio + 40 parábolas + 365 oraciones",

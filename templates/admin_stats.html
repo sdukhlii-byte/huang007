@@ -23,7 +23,7 @@ th{font-weight:600;color:#666;font-size:13px}.bad{color:#b3261e;font-weight:700}
 {% if d.ab_tarifas %}
 <table><tr><th>Variante</th><th>Leads</th><th>Compradores</th><th>Conversión</th><th>Ingresos</th><th>$ por lead</th></tr>
 {% for k, a in d.ab_tarifas.items() %}
-<tr><td>{{ '3 planes' if k == 'tiers' else 'Solo $15' }}</td><td>{{ a.leads }}</td><td>{{ a.compradores }}</td>
+<tr><td>{{ '3 planes' if k == 'tiers' else 'Solo $17' }}</td><td>{{ a.leads }}</td><td>{{ a.compradores }}</td>
 <td>{{ a.conversion_pct }}%</td><td>${{ a.ingresos_usd }}</td><td><b>${{ a.usd_por_lead }}</b></td></tr>
 {% endfor %}</table>
 <p class="muted">Decide por «$ por lead» (incluye extras y Club), no solo por conversión. Con menos de ~1 500 leads por variante es solo una tendencia.</p>

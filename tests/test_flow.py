@@ -153,7 +153,7 @@ class FlowTest(unittest.TestCase):
             sent = m.call_args.kwargs["json"]
         self.assertEqual(r.status_code, 200, r.data)
         self.assertEqual(r.get_json()["client_secret"], "cs_123")
-        self.assertEqual(r.get_json()["value"], 20.0)
+        self.assertEqual(r.get_json()["value"], 22.0)
         self.assertEqual(sent["confirmation_token"], "ctok_1")
         self.assertEqual([li["variant_id"] for li in sent["line_items"]], ["plan_front", "plan_bump2"])  # 'audio' no es bump
         self.assertEqual(sent["metadata"]["lead_id"], str(lid))
@@ -274,7 +274,7 @@ class FlowTest(unittest.TestCase):
             sent = m.call_args.kwargs["json"]
         self.assertEqual(sent["metadata"]["club"], "1")
         self.assertEqual([li["variant_id"] for li in sent["line_items"]], ["plan_front"])  # el Club no va en el carrito
-        self.assertEqual(r.get_json()["value"], 15.0)
+        self.assertEqual(r.get_json()["value"], 17.0)
         # llega el pago del frente con club=1 -> se cobra el Club con la tarjeta guardada
         body = json.dumps({"type": "payment.succeeded", "data": {
             "id": "pay_cf", "status": "paid", "member_id": "mber_c", "payment_method_id": "payt_c",

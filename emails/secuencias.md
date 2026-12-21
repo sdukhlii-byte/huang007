@@ -60,7 +60,7 @@ Hola:
 
 ¿Qué es lo que te frena?
 
-Si es el precio: es un pago único de $15, sin suscripciones. Menos de lo que cuesta un almuerzo, por 90 días de acompañamiento.
+Si es el precio: es un pago único de $17, sin suscripciones. Menos de lo que cuesta un almuerzo, por 90 días de acompañamiento.
 
 Si es la duda de si te va a servir: tienes **30 días de garantía**. Si no te ayuda, nos escribes y te devolvemos el dinero.
 
@@ -69,14 +69,14 @@ Si es el tiempo: el plan está pensado para *|MINUTOS|* minutos al día. Puedes 
 [Ver mi plan →](*|PLANURL|*)
 
 ### A4 · Día 4
-**Asunto:** ¿$15 era mucho para empezar?
+**Asunto:** ¿$17 era mucho para empezar?
 **Preheader:** Entonces empieza con 30 días por $7
 
 Hola:
 
 Hiciste el test, viste tu plan y no lo pediste.
 
-Puede que 90 días te sonaran a demasiado. O que $15 no fuera el número de esta semana.
+Puede que 90 días te sonaran a demasiado. O que $17 no fuera el número de esta semana.
 
 Así que te lo pongo más fácil: **los primeros 30 días del plan por $7.**
 
@@ -117,7 +117,7 @@ Hola:
 
 [Ver mi oferta →](*|OFERTA|*)
 
-Después de esto solo queda el plan completo por $15.
+Después de esto solo queda el plan completo por $17.
 
 > Después de A6: mover el contacto a la audiencia general (boletín semanal con un devocional).
 > Cada boletín termina con el enlace *|PLANURL|* al plan completo.
@@ -147,7 +147,7 @@ Hola:
 
 Tu plan personalizado sigue disponible: 90 días para recorrer toda la Biblia en orden, en *|MINUTOS|* minutos al día.
 
-Pago único de $15 y garantía de 30 días.
+Pago único de $17 y garantía de 30 días.
 
 [Terminar mi pedido →](*|PLANURL|*)
 
