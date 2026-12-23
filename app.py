@@ -546,6 +546,10 @@ def video():
     if lead is not None and lead.is_buyer:
         # el enlace del correo abre el plan; una cookie sola también, es el mismo navegador
         return redirect(url_for("mi_plan", token=lead.access_token))
+    if not config.VIDEO_URL_DIRECT:  # sin video la ruta está apagada: al quiz, con sus utm
+        resp = redirect(url_for("quiz", **{k: v for k, v in request.args.items() if k.startswith("utm_") or k == "fbclid"}))
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
     if lead is None:
         utm = {k: request.args[k][:300] for k in ("utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid")
                if request.args.get(k)}

@@ -17,6 +17,7 @@ os.environ.update({
     "CRON_TOKEN": "cron",
     "PDF_CACHE_DIR": f"{TMP}/pdfs",
     "BASE_URL": "https://test.local",
+    "VIDEO_URL_DIRECT": "https://cdn.test/vsl.mp4",
 })
 PLANS = {"plan90": "plan_front", "parabolas": "plan_bump1", "oraciones": "plan_bump2", "kit_lider": "plan_kit",
          "ninos": "plan_ninos", "plan30": "plan_p30", "club": "plan_club", "plan_resto": "plan_resto", "kit_lider_lite": "plan_kitlite", "ninos_lite": "plan_ninoslite", "audio": "plan_audio"}
@@ -428,6 +429,16 @@ class FlowTest(unittest.TestCase):
         import re
         html = client.get("/video?utm_source=fb&fbclid=abc").get_data(as_text=True)
         return re.search(r'var LEAD = "([^"]+)"', html).group(1), html
+
+    def test_16_video_route_off_without_video(self):
+        """Sin VIDEO_URL_DIRECT /video lleva al quiz con sus utm y no crea leads."""
+        import config
+        before = Session().query(Lead).count()
+        with mock.patch.object(config, "VIDEO_URL_DIRECT", ""):
+            r = app.test_client().get("/video?utm_source=fb&fbclid=abc")
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(r.headers["Location"], "/quiz?utm_source=fb&fbclid=abc")
+        self.assertEqual(Session().query(Lead).count(), before)
 
     def test_14_video_route(self):
         """/video: un lead por visitante, sin quiz; elige su Biblia, paga y no recibe correos que hablan del test."""
