@@ -5,6 +5,7 @@ Producción (Railway): gunicorn app:app
 import json
 import os
 import logging
+import re
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -81,8 +82,8 @@ def _globals():
 
 def ab_tiers(lead):
     """Split test: 'tiers' shows the 3-plan selector, 'single' only the $15 plan.
-    AB_TIERS env: split (default) | tiers | single."""
-    mode = (os.environ.get("AB_TIERS") or "split").lower()
+    AB_TIERS env: single (default) | tiers | split."""
+    mode = (os.environ.get("AB_TIERS") or "single").lower()
     if mode in ("tiers", "single"):
         return mode
     return "tiers" if int(lead.id.replace("-", "")[:8], 16) % 2 == 0 else "single"
@@ -378,7 +379,7 @@ def api_lead():
     data = request.get_json(force=True, silent=True) or {}
     answers = data.get("answers") or {}
     email = (data.get("email") or "").strip().lower()
-    if "@" not in email or "." not in email.split("@")[-1]:
+    if email and not valid_email(email):  # el correo es opcional: se pide en el checkout
         return jsonify({"error": "email"}), 400
     canon = "catolico" if answers.get("tradicion") == "catolico" else "evangelico"
     score, level = score_answers(answers, canon)
@@ -390,7 +391,7 @@ def api_lead():
         minutes = 10
     s = Session()
     lead = Lead(
-        email=email,
+        email=email or None,
         whatsapp=(data.get("whatsapp") or "").strip() or None,
         whatsapp_optin=bool(data.get("whatsapp_optin")),
         canon=canon, age=answers.get("edad"), goal=answers.get("objetivo") or "acercarme",
@@ -403,11 +404,87 @@ def api_lead():
     )
     s.add(lead)
     s.commit()
-    track(lead.id, "lead", level=level, canon=canon, goal=lead.goal)
-    contacts.sync(lead)
-    meta_capi.send_event("Lead", event_id=data.get("event_id") or f"lead_{lead.id}", lead=lead,
-                         url=f"{config.BASE_URL}/quiz")
+    track(lead.id, "finished_quiz", level=level, canon=canon, goal=lead.goal)
+    if email:
+        track(lead.id, "lead", source="quiz")
+        contacts.sync(lead)
+    meta_capi.send_event("Lead" if email else "QuizComplete", event_id=data.get("event_id") or f"lead_{lead.id}",
+                         lead=lead, url=f"{config.BASE_URL}/quiz")
     return jsonify({"lead_id": lead.id, "redirect": url_for("resultado", lead_id=lead.id)})
+
+
+def valid_email(email):
+    return bool(re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email or "")) and len(email) <= 255
+
+
+def save_email(lead, email, source, event_id=None):
+    """Guarda el correo del lead. La primera vez cuenta como Lead (Meta, Brevo). Un comprador no lo cambia por aquí."""
+    if lead.is_buyer or lead.email == email:
+        return
+    first = not lead.email
+    lead.email = email
+    Session().commit()
+    if first:
+        track(lead.id, "lead", source=source)
+        meta_capi.send_event("Lead", event_id=event_id or f"lead_{lead.id}", lead=lead,
+                             url=f"{config.BASE_URL}/resultado/{lead.id}")
+    contacts.sync(lead)
+
+
+@app.post("/api/email/<lead_id>")
+def api_email(lead_id):
+    """Correo escrito en el checkout o en «Enviarme el resultado»."""
+    lead = get_lead(lead_id)
+    data = request.get_json(force=True, silent=True) or {}
+    email = str(data.get("email") or "").strip().lower()
+    if not valid_email(email):
+        return jsonify({"ok": False, "error": "email"}), 400
+    source = data.get("source") if data.get("source") in ("checkout", "resultado") else "checkout"
+    save_email(lead, email, source, data.get("event_id"))
+    return jsonify({"ok": True})
+
+
+# Pasos del formulario de pago, para saber dónde se detiene la gente (una fila por persona y paso)
+PAY_STEPS = {"form_ready", "form_failed", "method_selected", "card_complete", "pay_click", "pay_error"}
+
+
+@app.post("/api/ev/<lead_id>")
+def api_pay_step(lead_id):
+    d = request.get_json(force=True, silent=True) or {}
+    if d.get("s") not in PAY_STEPS:
+        return "", 204
+    lead = get_lead(lead_id)
+    step = f"pay_{d['s'].removeprefix('pay_')}" if d["s"].startswith("pay_") else f"pay_{d['s']}"
+    s = Session()
+    if step == "pay_error" or not s.query(FunnelEvent.id).filter_by(lead_id=lead.id, step=step).first():
+        track(lead.id, step, detail=str(d.get("d") or "")[:200])
+        if step in ("pay_error", "pay_form_failed"):
+            log.warning("Checkout %s lead=%s: %s", step, lead.id, str(d.get("d") or "")[:200])
+    return "", 204
+
+
+FX = {"at": 0, "rates": {}}
+FX_URL = "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json"
+FX_CODES = {"MXN", "COP", "PEN", "CLP", "GTQ", "HNL", "NIO", "CRC", "DOP", "PYG", "UYU", "BOB", "EUR"}
+
+
+@app.get("/api/cambio/<code>")
+def api_fx(code):
+    """Tipo de cambio aproximado para mostrar el precio en moneda local. Si falla, la página no lo muestra."""
+    code = code.upper()
+    if code not in FX_CODES:
+        return jsonify({})
+    if time.time() - FX["at"] > 12 * 3600:
+        FX["at"] = time.time() - 11.5 * 3600  # si falla, se reintenta en media hora
+        try:
+            import requests
+            data = requests.get(FX_URL, timeout=4).json()["usd"]
+            FX["rates"] = {c: float(data[c.lower()]) for c in FX_CODES if data.get(c.lower())}
+            FX["at"] = time.time()
+        except Exception as exc:  # noqa: BLE001 - es solo informativo
+            log.warning("Tipo de cambio: %s", exc)
+    rate = FX["rates"].get(code)
+    return jsonify({"code": code, "rate": rate} if rate else {})
 
 
 @app.post("/api/q")
@@ -422,7 +499,7 @@ def api_quiz_step():
     if len(v) < 8 or not step or not 0 <= i < 100:
         return "", 204
     s = Session()
-    key = f"q{i:02d}:{step}"
+    key = f"q2_{i:02d}:{step}" if d.get("q") == 2 else f"q{i:02d}:{step}"  # q2: quiz nuevo
     if not s.query(FunnelEvent.id).filter_by(lead_id=v, step=key).first():
         s.add(FunnelEvent(lead_id=v, step=key, data_json="{}"))
         s.commit()
@@ -495,6 +572,11 @@ def api_pagar(lead_id):
     plan_ids = [config.whop_plan_id(k) for k in keys]
     if not all(plan_ids):
         return jsonify({"ok": False, "error": "not_configured"}), 400
+    email = str(data.get("email") or "").strip().lower()
+    if valid_email(email):
+        save_email(lead, email, "checkout", data.get("email_event_id"))
+    if not lead.email:
+        return jsonify({"ok": False, "error": "email"}), 400
     res = whop.create_front_payment(
         confirmation_token=data.get("confirmation_token"), email=lead.email, plan_ids=plan_ids,
         return_url=f"{config.BASE_URL}{url_for('pago_retorno', lead_id=lead.id)}",
@@ -659,6 +741,8 @@ def fulfil_payment(p):
     if not keys:
         keys = [k for k in (meta.get("items") or "").split(",") if k in config.PRODUCTS]
     kind = "front" if any(k in config.FRONTS for k in keys) else "upsell"
+    if not lead.email and p["email"]:
+        lead.email = p["email"].lower()
     s.add(Order(lead_id=lead.id, whop_payment_id=p["payment_id"], kind=kind,
                 product_keys_json=json.dumps(keys), amount=p["amount"], currency=p["currency"]))
     if p["member_id"]:
@@ -1093,8 +1177,10 @@ def admin_stats():
         steps.setdefault(step, set()).add(lid)
     revenue = sum(o.amount for o in s.query(Order).filter(Order.status == "paid").all())
 
-    quiz = sorted((k, len(v)) for k, v in steps.items() if k.startswith("q") and ":" in k)
-    first_q = s.query(FunnelEvent.created_at).filter(FunnelEvent.step.like("q%:%")).order_by(FunnelEvent.created_at).first()
+    old = request.args.get("quiz") == "1"  # ?quiz=1: el quiz anterior (con correo al final)
+    pat = re.compile(r"^q\d\d:" if old else r"^q2_\d\d:")
+    quiz = sorted((k, len(v)) for k, v in steps.items() if pat.match(k))
+    first_q = s.query(FunnelEvent.created_at).filter(FunnelEvent.step.like("q%:%" if old else "q2~_%", escape="~")).order_by(FunnelEvent.created_at).first()
     leads_n = s.query(Lead).filter(Lead.created_at >= first_q[0]).count() if first_q else 0  # only leads since tracking began
     start = quiz[0][1] if quiz else 0
     quiz_rows, prev = [], None
@@ -1104,7 +1190,7 @@ def admin_stats():
                           "perdidos_pct": round(100 * (prev - n) / prev, 1) if prev else 0})
         prev = n
     if quiz_rows and leads_n:
-        quiz_rows.append({"paso": "lead (email enviado)", "visitantes": leads_n,
+        quiz_rows.append({"paso": "lead (email enviado)" if old else "terminó el quiz (ve la oferta)", "visitantes": leads_n,
                           "de_inicio_pct": round(100 * leads_n / start, 1) if start else 0,
                           "perdidos_pct": round(100 * (prev - leads_n) / prev, 1) if prev else 0})
 
@@ -1124,7 +1210,7 @@ def admin_stats():
         a["usd_por_lead"] = round(a["ingresos_usd"] / a["leads"], 2) if a["leads"] else 0
         a["ingresos_usd"] = round(a["ingresos_usd"], 2)
 
-    data = {"leads_por_paso": {k: len(v) for k, v in sorted(steps.items()) if not k.startswith("q")},
+    data = {"leads_por_paso": {k: len(v) for k, v in sorted(steps.items()) if not re.match(r"q\d", k)},
             "ingresos_usd": round(revenue, 2), "quiz_abandono": quiz_rows, "ab_tarifas": ab}
     if request.args.get("format") == "json":
         return jsonify(data)

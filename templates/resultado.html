@@ -25,7 +25,7 @@
   <button type="button" class="vsl-sound" id="vsl-sound"><b>Tu video ya comenzó</b><span>🔊 Toca para escuchar</span></button>
   {% else %}<iframe src="{{ cfg.VIDEO_URL }}" allow="autoplay; fullscreen" allowfullscreen></iframe>{% endif %}
 </div>
-<script>(function(){var b=document.getElementById('vsl'),s=b.dataset.unlocked;try{s=s||localStorage.getItem('cta_'+b.dataset.lead)}catch(e){}if(!s&&location.hash!=='#comprar')document.documentElement.classList.add('cta-locked')})();</script>
+{% if cfg.VIDEO_CTA_AT > 0 %}<script>(function(){var b=document.getElementById('vsl'),s=b.dataset.unlocked;try{s=s||localStorage.getItem('cta_'+b.dataset.lead)}catch(e){}if(!s&&location.hash!=='#comprar')document.documentElement.classList.add('cta-locked')})();</script>{% endif %}
 {% endif %}
 
 <img class="photo" src="{{ gimg('hero-orden', lead) }}" alt="Persona leyendo la Biblia con su plan en el celular" width="900" height="1125" fetchpriority="high" decoding="async">
@@ -228,6 +228,15 @@
 <details class="faq"><summary>¿Reemplaza a mi iglesia o a mi pastor?</summary><p>No, y no quiere hacerlo. Es un apoyo para tu lectura personal. Vas a llegar al domingo entendiendo más.</p></details>
 <details class="faq"><summary>¿Y si no me gusta?</summary><p>Nos escribes a {{ cfg.SUPPORT_EMAIL }} dentro de los {{ cfg.GUARANTEE_DAYS }} días siguientes a tu compra y te devolvemos el dinero.</p></details>
 
+{% if not lead.email %}
+<div class="card later" id="later">
+  <b>¿Prefieres pensarlo?</b>
+  <p class="small" style="margin:4px 0 10px">Te enviamos tu resultado y el enlace a tu plan. También recibirás algunos correos sobre el plan; te das de baja con un clic.</p>
+  <input type="email" id="later-email" placeholder="tu@correo.com" autocomplete="email" inputmode="email" aria-label="Tu correo">
+  <div class="err" id="later-err" role="alert"></div>
+  <button type="button" class="btn ghost" id="later-btn">Enviarme el resultado por correo</button>
+</div>
+{% endif %}
 <p class="sig">Con cariño,<br>El equipo de {{ cfg.BRAND }}</p>
 <div class="ps">
   <p><b>P. D.</b> Si solo leíste el final: es un plan de 90 días que pone toda la Biblia en orden, con una explicación sencilla cada día. {{ mins }} minutos. ${{ price }} una sola vez. Garantía de {{ cfg.GUARANTEE_DAYS }} días.</p>
@@ -239,6 +248,23 @@
 <div class="sticky" id="sticky"><button class="btn go-btn">Quiero mi plan · ${{ price }} →</button></div>
 {% endblock %}
 {% block scripts %}
+{% if not lead.email %}<script>
+(function () {
+  var b = document.getElementById('later-btn'), i = document.getElementById('later-email'), e = document.getElementById('later-err');
+  b.addEventListener('click', function () {
+    var v = i.value.trim(), ev = uid('lead');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { e.textContent = 'Escribe un correo válido.'; return; }
+    b.disabled = true; e.textContent = '';
+    fetch('/api/email/{{ lead.id }}', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: v, source: 'resultado', event_id: ev }) }).then(function (r) {
+        if (!r.ok) throw 0;
+        if (window.bcLeadSent !== true) { window.bcLeadSent = true; px('Lead', {}, ev); }
+        document.getElementById('later').innerHTML = '<b>Listo.</b><p class="small" style="margin:4px 0 0">Tu resultado te llegará por correo en un par de horas. Mientras tanto, aquí puedes seguir viendo tu plan.</p>';
+        var c = document.getElementById('co-email'); if (c && !c.value) c.value = v;
+      }).catch(function () { b.disabled = false; e.textContent = 'No se pudo guardar. Inténtalo de nuevo.'; });
+  });
+})();
+</script>{% endif %}
 {% set front = "plan90" %}{% include "_checkout_js.html" %}
 {% if cfg.VIDEO_URL %}
 <script>
@@ -248,13 +274,12 @@
   var box = document.getElementById('vsl'); if (!box) return;
   var at = +box.dataset.ctaAt || 225, key = 'cta_' + box.dataset.lead, root = document.documentElement;
   function unlock() { root.classList.remove('cta-locked'); try { localStorage.setItem(key, '1'); } catch (e) {} }
-  if (!root.classList.contains('cta-locked')) return;
   var v = document.getElementById('vsl-video'), snd = document.getElementById('vsl-sound');
   if (v) {
-    v.addEventListener('timeupdate', function () { if (v.currentTime >= at) unlock(); });
+    if (root.classList.contains('cta-locked')) v.addEventListener('timeupdate', function () { if (v.currentTime >= at) unlock(); });
     if (snd) snd.addEventListener('click', function () { v.muted = false; v.currentTime = 0; v.play(); snd.remove(); });
     v.addEventListener('click', function () { if (snd && snd.isConnected) return; v.paused ? v.play() : v.pause(); });
-  } else {
+  } else if (root.classList.contains('cta-locked')) {
     setTimeout(unlock, at * 1000);  // iframe (otro reproductor): por tiempo desde que se abre la página
   }
 })();

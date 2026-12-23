@@ -424,3 +424,17 @@ details[open] > summary.wk-h::after { content: '▴'; }
   align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
 .vsl-sound b { font-size: 1.25rem; }
 .vsl-sound span { font-size: 1.05rem; }
+
+/* Checkout corto: pedido, correo, tarjeta, botón; los extras van después */
+.order-line { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 6px 0 16px; }
+.order-line img { width: 44px; height: auto; flex: none; }
+.order-line > span { flex: 1; min-width: 0; line-height: 1.3; }
+.order-line b { display: block; }
+.order-line small { color: var(--muted); font-size: .84rem; }
+.order-line .order-price { flex: none; text-align: right; }
+.order-price b { font-size: 1.35rem; }
+.co-label { display: block; font-weight: 700; margin: 0 0 6px; }
+#checkout-zone .pay-note { text-align: center; margin: 10px 0 0; }
+.extras-h { font-weight: 700; margin: 26px 0 4px; }
+.later { margin: 22px 0; }
+.btn.ghost { background: transparent; color: var(--accent); border: 2px solid var(--accent); box-shadow: none; }

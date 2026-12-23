@@ -1,12 +1,13 @@
-/* Quiz de 27 pantallas. Las respuestas se guardan en `answers` y se envían a /api/lead. */
+/* Quiz de 24 pantallas: empieza con una pregunta del test y termina en el resultado, sin pedir correo. Las respuestas se guardan en `answers` y se envían a /api/lead. */
 (function () {
   var SCREENS = [
-    { id: 'genero', type: 'start', grid: true, pills: ['⏱ Test de 2 minutos', '📖 Plan de 90 días, en orden'],
-      title: 'Entiende toda la Biblia, en orden, con un plan hecho para ti',
-      sub: 'Responde el test y recibe tu plan bíblico personalizado.', legal: true,
+    { id: 'q_david', type: 'start', pills: ['⏱ Test de 2 minutos', 'Pregunta 1 de 5'],
+      title: '¿Quién vino antes: el rey David o el profeta Daniel?',
+      sub: 'Empieza el test y descubre cuánto entiendes de la Biblia.', legal: true,
+      opts: [['david', '', 'El rey David'], ['daniel', '', 'El profeta Daniel'], ['nose', '', 'No lo sé']] },
+    { id: 'respuesta1', type: 'info' },
+    { id: 'genero', grid: true, title: 'Tu plan es para…',
       opts: [['h', '', 'Hombre', '/static/img/genero-h.webp'], ['m', '', 'Mujer', '/static/img/genero-m.webp']] },
-    { id: 'bienvenida', type: 'info', round: 'tres-opciones', title: 'Qué bueno que estés aquí',
-      body: ['Este camino es tuyo, y lo vamos a recorrer contigo. Estés donde estés en tu fe, estás en el lugar correcto.'], cta: 'Continuar' },
     { id: 'edad', title: '¿Cuál es tu edad?', grid: true, ages: true,
       opts: [['18-34', '', '18–34'], ['35-44', '', '35–44'], ['45-54', '', '45–54'], ['55+', '', '55 o más']] },
     { id: 'tradicion', title: '¿Cuál es tu tradición?', sub: 'Así usamos el orden y los libros de tu Biblia.',
@@ -32,36 +33,17 @@
     { id: 'barrera', sec: 'Desafíos', title: '¿Qué es lo que más te impide estudiar la Biblia?',
       opts: [['tiempo', '⏳', 'No tengo tiempo'], ['empezar', '🧭', 'No sé por dónde empezar'],
              ['dificil', '📚', 'Es difícil de entender'], ['constancia', '🔁', 'Empiezo y lo dejo']] },
-    { id: 'dificultades', sec: 'Desafíos', multi: true, title: '¿Qué está más presente en tu vida en este momento?',
-      sub: 'Selecciona todas las que correspondan',
-      opts: [['estres', '😮‍💨', 'Estrés y prisas'], ['culpa', '💭', 'Preocupaciones y culpa'], ['soledad', '🫂', 'Soledad'],
-             ['pantallas', '📱', 'Demasiado tiempo en el celular'], ['cansancio', '🔋', 'Cansancio'], ['dudas', '❓', 'Dudas de fe'],
-             ['nada', '🙂', 'Nada de esto', '', true]] },
-    { id: 'apoyo2', type: 'info', round: 'desbloquear-31-90', title: 'Una etapa difícil no significa que estés fracasando.',
-      quote: ['«Los que esperan en el Señor tendrán nuevas fuerzas».', 'Isaías 40:31'],
-      body: ['Reconocer lo que cuesta ya es un paso. Y es ahí donde la Palabra echa raíces.'],
-      cta: 'Continuar' },
     { id: 'objetivo', sec: 'Tus metas', title: '¿Para qué quieres conocer mejor la Biblia?',
       opts: [['acercarme', '🙏', 'Para acercarme más a Dios'], ['familia', '👨‍👩‍👧', 'Para enseñar a mi familia'],
              ['liderar', '👥', 'Para liderar un grupo o célula'], ['responder', '💬', 'Para responder preguntas sobre mi fe']] },
-    { id: 'ejemplo', sec: 'Tus metas', title: '¿Hay alguien para quien quieres ser un ejemplo de fe?',
-      opts: [['hijos', '👧', 'Sí, mis hijos o nietos'], ['familia', '🏡', 'Sí, mi familia'],
-             ['comunidad', '🤝', 'Sí, mi grupo o mi comunidad'], ['yo', '🌱', 'Por ahora, es algo para mí']] },
-    { id: 'cambio', sec: 'Tus metas', multi: true, title: '¿Qué te gustaría que cambiara con tu plan?',
-      sub: 'Selecciona todas las que correspondan',
-      opts: [['historia', '🧩', 'Entender la historia completa'], ['orar', '🙏', 'Orar con más confianza'],
-             ['responder', '💬', 'Saber responder preguntas'], ['constancia', '📅', 'Leer con constancia'],
-             ['ensenar', '👥', 'Poder enseñar a otros'], ['paz', '🕊️', 'Sentir más paz']] },
-    { id: 'q_libros', quiz: true, sec: 'Pregunta rápida 1 de 5', title: '¿Cuántos libros tiene tu Biblia?',
+    { id: 'q_libros', quiz: true, sec: 'Pregunta rápida 2 de 5', title: '¿Cuántos libros tiene tu Biblia?',
       opts: [['39', '', '39'], ['66', '', '66'], ['73', '', '73'], ['100', '', '100']] },
-    { id: 'q_cartas', quiz: true, sec: 'Pregunta rápida 2 de 5', title: '¿Quién escribió la mayoría de las cartas del Nuevo Testamento?',
+    { id: 'q_cartas', quiz: true, sec: 'Pregunta rápida 3 de 5', title: '¿Quién escribió la mayoría de las cartas del Nuevo Testamento?',
       opts: [['pedro', '', 'Pedro'], ['pablo', '', 'Pablo'], ['juan', '', 'Juan'], ['santiago', '', 'Santiago']] },
-    { id: 'q_mar', quiz: true, sec: 'Pregunta rápida 3 de 5', title: '¿En qué libro cruza Moisés el Mar Rojo?',
+    { id: 'q_mar', quiz: true, sec: 'Pregunta rápida 4 de 5', title: '¿En qué libro cruza Moisés el Mar Rojo?',
       opts: [['genesis', '', 'Génesis'], ['exodo', '', 'Éxodo'], ['numeros', '', 'Números'], ['josue', '', 'Josué']] },
-    { id: 'q_abraham', quiz: true, sec: 'Pregunta rápida 4 de 5', title: '¿Quién vivió primero?',
+    { id: 'q_abraham', quiz: true, sec: 'Pregunta rápida 5 de 5', title: '¿Quién vivió primero?',
       opts: [['moises', '', 'Moisés'], ['david', '', 'El rey David'], ['abraham', '', 'Abraham'], ['daniel', '', 'El profeta Daniel']] },
-    { id: 'q_david', quiz: true, sec: 'Pregunta rápida 5 de 5', title: '¿Quién vino antes: el rey David o el profeta Daniel?',
-      opts: [['david', '', 'El rey David'], ['daniel', '', 'El profeta Daniel'], ['igual', '', 'Vivieron en la misma época']] },
     { id: 'info', type: 'info',
       title: 'La Biblia no está escrita en orden cronológico.',
       body: ['Por eso es tan fácil perderse al leerla de principio a fin. Tu plan ordena la historia por ti.'],
@@ -74,8 +56,7 @@
     { id: 'minutos', sec: 'Tu plan', title: '¿Cuánto tiempo puedes dedicarle cada día?',
       opts: [['5', '⚡', '5 minutos'], ['10', '☕', '10 minutos'], ['15', '📖', '15 minutos'], ['20', '🕯️', '20 minutos o más']] },
     { id: 'loader', type: 'loader' },
-    { id: 'perfil', type: 'profile' },
-    { id: 'email', type: 'email' }
+    { id: 'perfil', type: 'profile' }
   ];
   var answers = {};
   // Texto según género: ['para hombre', 'para mujer'] o un texto fijo.
@@ -125,7 +106,7 @@
     return v;
   })();
   function beacon(i, id) {  // drop-off by screen, anonymous
-    var body = JSON.stringify({ v: VID, s: id, i: i });
+    var body = JSON.stringify({ v: VID, s: id, i: i, q: 2 });
     try {
       if (navigator.sendBeacon) navigator.sendBeacon('/api/q', new Blob([body], { type: 'application/json' }));
       else fetch('/api/q', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true });
@@ -141,6 +122,14 @@
     root.innerHTML = '';
     var el = document.createElement('div');
     el.className = 'screen on';
+    if (s.id === 'respuesta1') {  // la respuesta a la primera pregunta, al momento
+      var right = answers.q_david === 'david';
+      s.title = right ? '¡Correcto! El rey David vino antes.' : 'Fue el rey David.';
+      s.body = ['Vivió unos 400 años antes que el profeta Daniel.',
+        right ? 'Mucha gente se confunde, porque la Biblia no está escrita en orden.' : 'Es fácil confundirse: la Biblia no está escrita en orden.',
+        'Veamos cuánto conoces tú de la historia completa.'];
+      s.cta = 'Seguir con el test';
+    }
     if (s.type === 'info') {
       el.className += ' info' + (s.round ? ' welcome' : '');
       el.innerHTML = (s.round ? '<img class="round-img" src="' + gImg(s.round) + '" alt="" width="300" height="300">' : '') +
@@ -153,13 +142,6 @@
     }
     if (s.type === 'loader') { root.appendChild(el); loader(el); return; }
     if (s.type === 'profile') { root.appendChild(el); profile(el); return; }
-    if (s.type === 'email') {
-      el.appendChild(document.getElementById('tpl-email').content.cloneNode(true));
-      var ei = el.querySelector('.quiz-img'); if (ei) ei.src = gImg('email-plan');
-      root.appendChild(el);
-      bindEmail();
-      return;
-    }
     var html = (s.img ? '<img class="quiz-img hero" src="' + s.img + '" alt="" width="' + s.imgw + '" height="' + s.imgh + '" fetchpriority="high">' : '') +
       (s.pills ? '<div class="pills">' + s.pills.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') +
       (s.sec ? '<div class="sec-label">' + s.sec + '</div>' : '') +
@@ -200,7 +182,7 @@
       b.onclick = function () {
         answers[s.id] = b.getAttribute('data-v');
         try { answers.tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
-        if (s.id === 'genero' && !started) { started = true; px('ViewContent', { content_name: 'quiz' }); }
+        if (idx === 0 && !started) { started = true; px('ViewContent', { content_name: 'quiz' }); }
         b.classList.add('sel');
         setTimeout(next, 180);
       };
@@ -311,8 +293,8 @@
       '<div class="pf-row"><span>Tu meta</span><b>' + (LABELS.objetivo[answers.objetivo] || '—') + '</b></div>' +
       '<div class="pf-row"><span>Tiempo al día</span><b>' + (answers.minutos || 10) + ' minutos</b></div>' +
       (hard ? '<p class="small" style="margin:10px 0 0">Con tu plan, la próxima vez que te pregunten algo sobre la Biblia vas a saber dónde está y qué significa.</p>' : '') +
-      '</div>' + path() + '<button class="btn" id="next">Recibir mi plan →</button>';
-    document.getElementById('next').onclick = next;
+      '</div>' + path() + '<div class="err" id="err" role="alert"></div><button class="btn" id="finish">Ver mi plan →</button>';
+    document.getElementById('finish').onclick = finish;
     px('QuizProfile', {}, null, true);
     if (answers.edad) {
       fetch('/api/promedio?edad=' + encodeURIComponent(answers.edad)).then(function (r) { return r.json(); }).then(function (d) {
@@ -322,66 +304,24 @@
     }
   }
 
-  var DOMAINS = ['gmail.com', 'hotmail.com', 'outlook.com', 'yahoo.com', 'icloud.com', 'live.com', 'hotmail.es', 'yahoo.es', 'outlook.es', 'yahoo.com.mx', 'hotmail.com.ar', 'msn.com', 'aol.com', 'protonmail.com'];
-  function lev(a, b) {
-    var m = [], i, j;
-    for (i = 0; i <= a.length; i++) { m[i] = [i]; }
-    for (j = 1; j <= b.length; j++) { m[0][j] = j; }
-    for (i = 1; i <= a.length; i++) for (j = 1; j <= b.length; j++)
-      m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    return m[a.length][b.length];
-  }
-  function suggest(email) {
-    var at = email.lastIndexOf('@'); if (at < 1) return null;
-    var d = email.slice(at + 1).toLowerCase(); if (!d || DOMAINS.indexOf(d) > -1) return null;
-    var best = null, bd = 3;
-    DOMAINS.forEach(function (x) { var k = lev(d, x); if (k < bd) { bd = k; best = x; } });
-    return best ? email.slice(0, at + 1) + best : null;
-  }
-
-  function bindEmail() {
-    var btn = document.getElementById('send');
-    var input = document.getElementById('email');
-    var typo = document.getElementById('typo');
-    var tg = document.getElementById('wa-toggle');
-    if (tg) tg.onclick = function () { document.getElementById('wa-box').hidden = false; tg.hidden = true; document.getElementById('whatsapp').focus(); };
-    function check() {
-      var sug = suggest(input.value.trim());
-      if (!typo) return;
-      if (sug) {
-        typo.hidden = false; typo.innerHTML = '¿Quisiste decir <button type="button" id="fix"></button>?';
-        var f = document.getElementById('fix'); f.textContent = sug;
-        f.onclick = function () { input.value = sug; typo.hidden = true; };
-      } else { typo.hidden = true; }
-    }
-    input.addEventListener('blur', check);
-    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); btn.click(); } });
-    btn.onclick = function () {
-      var email = document.getElementById('email').value.trim();
-      var err = document.getElementById('err');
-      if (!btn.dataset.checked && suggest(email)) { btn.dataset.checked = '1'; check(); return; }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'Escribe un correo válido.'; return; }
-      btn.disabled = true; btn.textContent = 'Preparando tu resultado…';
-      var eventId = uid('lead');
-      fetch('/api/lead', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          answers: answers, email: email,
-          whatsapp: document.getElementById('whatsapp').value.trim(),
-          whatsapp_optin: document.getElementById('wa_optin').checked,
-          club_optin: !!(document.getElementById('club_optin') && document.getElementById('club_optin').checked),
-          utm: utm(), fbp: cookie('_fbp'), fbc: fbc(), event_id: eventId
-        })
-      }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-        .then(function (res) {
-          if (!res.ok) throw new Error(res.j.error || 'error');
-          px('Lead', {}, eventId);
-          location.href = res.j.redirect;
-        }).catch(function () {
-          err.textContent = 'No pudimos guardar tus datos. Revisa el correo e inténtalo de nuevo.';
-          btn.disabled = false; btn.textContent = 'Ver mi resultado →';
-        });
-    };
+  // Fin del test: guarda las respuestas (sin correo) y abre el resultado con el plan.
+  function finish() {
+    var btn = document.getElementById('finish'), err = document.getElementById('err');
+    if (btn.disabled) return;
+    btn.disabled = true; btn.textContent = 'Abriendo tu plan…'; err.textContent = '';
+    var eventId = uid('quiz');
+    fetch('/api/lead', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ answers: answers, utm: utm(), fbp: cookie('_fbp'), fbc: fbc(), event_id: eventId })
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (!res.ok) throw new Error(res.j.error || 'error');
+        px('QuizComplete', {}, eventId, true);
+        location.href = res.j.redirect;
+      }).catch(function () {
+        err.textContent = 'No pudimos abrir tu plan. Revisa tu conexión e inténtalo de nuevo.';
+        btn.disabled = false; btn.textContent = 'Ver mi plan →';
+      });
   }
 
   render();

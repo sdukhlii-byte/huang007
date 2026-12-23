@@ -19,23 +19,88 @@
   function total(keys) { return keys.reduce(function (s, k) { return s + PRICES[k]; }, 0); }
 
   var MODE = {{ cfg.WHOP_CHECKOUT_MODE|tojson }}, ACCOUNT = {{ cfg.WHOP_ACCOUNT_ID|tojson }};
-  var EMAIL = {{ lead.email|tojson }}, ENV = {{ cfg.WHOP_ENVIRONMENT|tojson }};
+  var EMAIL = {{ (lead.email or '')|tojson }}, ENV = {{ cfg.WHOP_ENVIRONMENT|tojson }};
   var whopEl = null, payments = null, ready = false, paying = false;
   var payBtn = document.getElementById('pay-btn'), payErr = document.getElementById('pay-err');
   function cents(keys) { return Math.round(total(keys) * 100); }
-  var CLUB_PRICE = {{ products.club.price }};
-  function wantsClub() { var c = document.getElementById('club-check'); return !!(c && c.checked); }
   function showTotal(keys) {
     var t = '$' + total(keys).toFixed(2);
-    document.getElementById('total').textContent = 'Total hoy: ' + t + ' USD' + (wantsClub() ? ' + Club $' + CLUB_PRICE.toFixed(2) + ' hoy y cada mes (se cobra aparte)' : '');
+    document.getElementById('total').textContent = 'Total: ' + t + ' USD, un solo pago';
     var pt = document.getElementById('pay-total'); if (pt) pt.textContent = t;
+    showLocal(total(keys));
   }
+
+  // Pasos del formulario, una vez cada uno: así se ve en /admin/stats dónde se detiene la gente
+  var sent = {};
+  function step(s, detail) {
+    if (sent[s] && s !== 'pay_error') return; sent[s] = 1;
+    var body = JSON.stringify({ s: s, d: detail || '' });
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon('/api/ev/' + LEAD, new Blob([body], { type: 'application/json' }))) return;
+      fetch('/api/ev/' + LEAD, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true });
+    } catch (e) {}
+  }
+
+  // Precio aproximado en moneda local, según la zona horaria. Solo informativo: se cobra en USD.
+  var TZ = { MXN: /^America\/(Mexico_City|Monterrey|Merida|Cancun|Chihuahua|Hermosillo|Mazatlan|Tijuana|Ojinaga|Matamoros|Ciudad_Juarez|Bahia_Banderas)$/,
+    COP: /Bogota$/, PEN: /Lima$/, CLP: /(Santiago|Punta_Arenas|Coyhaique|Easter)$/, GTQ: /Guatemala$/, HNL: /Tegucigalpa$/, NIO: /Managua$/,
+    CRC: /Costa_Rica$/, DOP: /Santo_Domingo$/, PYG: /Asuncion$/, UYU: /Montevideo$/, BOB: /La_Paz$/, EUR: /^(Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta)$/ };
+  var fx = null, lastUsd = 0;
+  function showLocal(usd) {
+    lastUsd = usd; var el = document.getElementById('pay-local'); if (!el || !fx) return;
+    var v = usd * fx.rate, n = v >= 1000 ? Math.round(v / 100) * 100 : Math.round(v);
+    el.textContent = 'Son unos ' + n.toLocaleString('es-MX') + ' ' + fx.code + ', según el cambio de tu banco. Se cobra en dólares.';
+    el.hidden = false;
+  }
+  function loadLocal() {
+    var z = ''; try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+    var code = Object.keys(TZ).filter(function (k) { return TZ[k].test(z); })[0];
+    if (!code) return;
+    fetch('/api/cambio/' + code).then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.rate) { fx = d; showLocal(lastUsd); } }).catch(function () {});
+  }
+
+  // Correo: se pide aquí, junto a la tarjeta
+  var mail = document.getElementById('co-email'), typo = document.getElementById('co-typo'), mailEv = uid('lead');
+  var DOMAINS = ['gmail.com', 'hotmail.com', 'outlook.com', 'yahoo.com', 'icloud.com', 'live.com', 'hotmail.es', 'yahoo.es', 'outlook.es', 'yahoo.com.mx', 'hotmail.com.ar', 'msn.com', 'aol.com', 'protonmail.com'];
+  function lev(a, b) {
+    var m = [], i, j;
+    for (i = 0; i <= a.length; i++) m[i] = [i];
+    for (j = 1; j <= b.length; j++) m[0][j] = j;
+    for (i = 1; i <= a.length; i++) for (j = 1; j <= b.length; j++)
+      m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return m[a.length][b.length];
+  }
+  function suggest(v) {
+    var at = v.lastIndexOf('@'), d = v.slice(at + 1).toLowerCase(), best = null, bd = 3;
+    if (at < 1 || !d || DOMAINS.indexOf(d) > -1) return null;
+    DOMAINS.forEach(function (x) { var k = lev(d, x); if (k < bd) { bd = k; best = x; } });
+    return best ? v.slice(0, at + 1) + best : null;
+  }
+  function mailOk() { return !!mail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail.value.trim()); }
+  function leadPixel() { if (!EMAIL && window.bcLeadSent !== true) { window.bcLeadSent = true; px('Lead', {}, mailEv); } }
+  function saveMail() {
+    var v = mail.value.trim(), s = suggest(v);
+    typo.hidden = !s;
+    if (s) {
+      typo.innerHTML = '¿Quisiste decir <button type="button"></button>?';
+      var b = typo.querySelector('button'); b.textContent = s;
+      b.onclick = function () { mail.value = s; typo.hidden = true; saveMail(); };
+      return;  // no se guarda un correo que parece mal escrito; si es correcto, se guarda al pagar
+    }
+    if (!mailOk() || v === EMAIL || mail.dataset.saved === v) return;
+    mail.dataset.saved = v;
+    fetch('/api/email/' + LEAD, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: v, source: 'checkout', event_id: mailEv }) })
+      .then(function (r) { if (r.ok) leadPixel(); }).catch(function () {});
+  }
+  if (mail) mail.addEventListener('change', saveMail);
 
   // ---- Modo "elements": formulario propio; la tarjeta queda guardada para los extras en un clic
   function mountElements() {
     var keys = selected();
     showTotal(keys);
-    if (!PLANS[FRONT] || !window.WhopElements || !ACCOUNT) { fallbackEmbed(); return; }
+    if (!PLANS[FRONT] || !window.WhopElements || !ACCOUNT) { step('form_failed', 'no script'); fallbackEmbed(); return; }
     if (payments) { try { payments.update({ amount: cents(keys) }); } catch (e) {} return; }
     try {
       whopEl = window.WhopElements({ locale: 'es', environment: ENV });
@@ -44,30 +109,40 @@
         setupFutureUsage: 'off_session', returnUrl: RETURN, locale: 'es'
       });
       payments.create('payment', {
-        onChange: function (e) { ready = !!(e && e.complete); payBtn.disabled = !ready || paying; },
-        onError: function (e) { console.warn('Whop payment element', e); }
+        onReady: function () { step('form_ready'); },
+        onChange: function (e) {
+          ready = !!(e && e.complete); payBtn.disabled = !ready || paying;
+          var type = e && ((e.paymentMethod && e.paymentMethod.type) || e.type);
+          if (type) step('method_selected', type);
+          if (ready) step('card_complete', type);
+        },
+        onError: function (e) { step('form_failed', e && (e.code || e.message)); console.warn('Whop payment element', e); }
       }).mount('#pay-el');
       payments.create('branding').mount('#pay-brand');
-    } catch (e) { console.warn('Whop elements', e); fallbackEmbed(); }
+    } catch (e) { step('form_failed', e && e.message); console.warn('Whop elements', e); fallbackEmbed(); }
   }
   function fallbackEmbed() {  // si el formulario propio no carga, se usa el checkout embebido clásico
     var f = document.getElementById('pay-form'); if (f) f.style.display = 'none';
     MODE = 'embed'; mountEmbed();
   }
-  function payFail(msg) {
+  function payFail(msg, code) {
+    step('pay_error', code || msg || 'unknown');
     paying = false; payBtn.disabled = !ready; payBtn.firstChild.textContent = 'Pagar ';
     payErr.textContent = msg || 'No pudimos procesar el pago. Revisa los datos de tu tarjeta o prueba con otra.';
   }
   async function pay() {
     if (paying || !ready) return;
-    var keys = selected();
+    step('pay_click');
+    if (!mailOk()) { payErr.textContent = 'Escribe tu correo para enviarte el acceso.'; mail.focus(); return; }
+    var keys = selected(), email = mail.value.trim();
     paying = true; payBtn.disabled = true; payBtn.firstChild.textContent = 'Procesando… '; payErr.textContent = '';
     try {
-      var tok = await payments.createConfirmationToken({ billingDetails: { email: EMAIL } });
+      var tok = await payments.createConfirmationToken({ billingDetails: { email: email } });
       var r = await fetch('/api/pagar/' + LEAD, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ confirmation_token: tok.confirmationToken, items: keys, front: FRONT, source: SOURCE, club: wantsClub() }) });
+        body: JSON.stringify({ confirmation_token: tok.confirmationToken, items: keys, front: FRONT, source: SOURCE, email: email, email_event_id: mailEv }) });
       var res = await r.json();
-      if (!res.ok) { payFail(); return; }
+      if (!res.ok) { payFail(null, res.error); return; }
+      leadPixel();
       var done = RETURN + '?payment=' + encodeURIComponent(res.payment_id);
       var next = (whopEl.payments.handleNextAction || payments.handleNextAction);
       var out = await next.call(whopEl.payments.handleNextAction ? whopEl.payments : payments,
@@ -79,10 +154,11 @@
         location.href = done + '&status=succeeded';
         return;
       }
-      payFail(out && out.lastPaymentError && out.lastPaymentError.message);
+      var le = out && out.lastPaymentError;
+      payFail(le && le.message, (le && (le.decline_code || le.code)) || st);
     } catch (e) {
-      if (e && (e.code === 'payment_request_cancelled' || e.message === 'payment_request_cancelled')) { payFail(' '); payErr.textContent = ''; return; }
-      console.warn('Whop pay', e); payFail();
+      if (e && (e.code === 'payment_request_cancelled' || e.message === 'payment_request_cancelled')) { paying = false; payBtn.disabled = !ready; payBtn.firstChild.textContent = 'Pagar '; return; }
+      console.warn('Whop pay', e); payFail(null, (e && (e.code || e.message)) || 'exception');
     }
   }
   if (payBtn) payBtn.addEventListener('click', pay);
@@ -95,7 +171,7 @@
     if (handle) { try { handle.destroy(); } catch (e) {} }
     document.getElementById('whop-checkout').innerHTML = '';
     var opts = {
-      metadata: { lead_id: LEAD, kind: 'front', items: keys.join(','), club: wantsClub() ? '1' : '0' },
+      metadata: { lead_id: LEAD, kind: 'front', items: keys.join(',') },
       returnUrl: RETURN,
       locale: 'es',
       onComplete: function (c) {
@@ -122,6 +198,7 @@
       fetch('/api/checkout-started/' + LEAD, { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ items: keys, event_id: ev }) });
       mount();
+      loadLocal();
       setTimeout(payFallbackLink, 7000);
     }
     zone.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -133,9 +210,8 @@
     if (loaded) return;
     var host = ENV === 'sandbox' ? 'https://sandbox.whop.com' : 'https://whop.com';
     var p = document.createElement('p'); p.id = 'pay-alt'; p.className = 'small center';
-    p.innerHTML = '¿No ves el formulario de pago? <a target="_blank" rel="noopener">Paga aquí en la página segura de Whop →</a><br>Usa el mismo correo: <b></b>';
+    p.innerHTML = '¿No ves el formulario de pago? <a target="_blank" rel="noopener">Paga aquí en la página segura de Whop →</a><br>Usa el mismo correo que escribiste arriba.';
     p.querySelector('a').href = host + '/checkout/' + PLANS[FRONT] + '/';
-    p.querySelector('b').textContent = EMAIL;
     zone.appendChild(p);
   }
   document.querySelectorAll('.go-btn').forEach(function (b) { b.addEventListener('click', openCheckout); });

@@ -22,30 +22,25 @@
     {% endfor %}
   </div>
   {% endif %}
-{% if not (front == 'plan90' and plans.completo) %}
-  <img class="viz" src="{{ url_for('static', filename='img/' ~ ('bundle-oferta.webp' if front == 'plan30' else 'bundle-plan90.webp')) }}" alt="" width="1080" height="787" decoding="async" style="max-width:340px;margin:4px auto 6px">
-{% endif %}
-  <label class="bump" data-bump="parabolas"><input type="checkbox" data-key="parabolas"><img class="bump-thumb" src="{{ url_for('static', filename='img/book-parabolas.webp') }}" alt="" width="62" height="90">
-    <span><b>Sí, agrega «{{ products.parabolas.name }}» por solo ${{ '%.0f'|format(products.parabolas.price) }}</b>
-    <span class="small muted">El sembrador. Los talentos. Las diez vírgenes. Conoces las historias; aquí está qué quiso decir Jesús en cada una y cómo vivirla hoy.{% if cfg.SHOW_COMPARE_AT %} Normalmente ${{ '%.0f'|format(products.parabolas.compare_at) }}.{% endif %}</span></span></label>
-  <label class="bump" data-bump="oraciones"><input type="checkbox" data-key="oraciones"><img class="bump-thumb" src="{{ url_for('static', filename='img/book-oraciones.webp') }}" alt="" width="62" height="90">
-    <span><b>Agrega «{{ products.oraciones.name }}» por ${{ '%.0f'|format(products.oraciones.price) }}</b>
-    <span class="small muted">Para las mañanas en que no sabes qué decirle a Dios: una oración breve con su versículo, para cada día del año.</span></span></label>
-  {% if plans.club %}
-  <label class="bump club"><input type="checkbox" id="club-check" data-club="1"{% if lead.answers.get('club') == 'si' %} checked{% endif %}><img class="bump-thumb" src="{{ url_for('static', filename='img/book-club.webp') }}" alt="" width="62" height="90">
-    <span><b>Agrega el Club: un plan nuevo de 30 días cada mes · ${{ '%.2f'|format(products.club.price) }} al mes</b>
-    <span class="small muted">Este mes: «Salmos: 30 días para aprender a orar». Cada mes se abre uno nuevo en tu área. Se cobra ${{ '%.2f'|format(products.club.price) }} hoy, aparte de tu pedido, y luego cada mes a la misma tarjeta. Lo cancelas cuando quieras desde tu área, con un clic.</span></span></label>
+  {% if not (front == 'plan90' and plans.completo) %}
+  <div class="order-line"><img src="{{ url_for('static', filename='img/' ~ ('book-plan30.webp' if front == 'plan30' else 'book-plan90.webp')) }}" alt="" width="60" height="87">
+    <span><b>{{ products[front].name }}</b><small>Pago único · Acceso inmediato</small></span>
+    <span class="order-price"><b>${{ '%.0f'|format(products[front].price) }}</b><small>USD</small></span></div>
   {% endif %}
-  <p class="small muted" id="total"></p>
   {% if not plans[front] %}
   <div class="card" style="border-color:#b33a2c">Falta configurar <code>WHOP_PLAN_{{ front|upper }}</code>. El checkout aparecerá aquí.</div>
   {% endif %}
   {% if cfg.WHOP_CHECKOUT_MODE == 'elements' %}
   <div id="pay-form">
+    <label class="co-label" for="co-email">Tu correo</label>
+    <input type="email" id="co-email" value="{{ lead.email or '' }}" placeholder="tu@correo.com" autocomplete="email" inputmode="email" aria-describedby="co-email-note">
+    <div class="email-typo" id="co-typo" hidden></div>
+    <p class="small muted" id="co-email-note" style="margin:6px 0 14px">Aquí te llega el acceso a tu plan. Si no terminas la compra, te enviaremos un recordatorio; te das de baja con un clic.</p>
     <div id="pay-el"></div>
-    <p class="small muted pay-note">Tu tarjeta queda guardada de forma segura con nuestro procesador de pagos para que, si eliges algún extra después de esta compra, no tengas que escribirla otra vez. Ningún extra se cobra sin que tú lo confirmes.</p>
     <p class="pay-err" id="pay-err" role="alert"></p>
     <button class="btn" id="pay-btn" disabled>Pagar <span id="pay-total"></span> y abrir mi plan →</button>
+    <p class="small muted center" id="pay-local" hidden style="margin:8px 0 0"></p>
+    <p class="center" style="margin:10px 0 0"><b>Garantía de {{ cfg.GUARANTEE_DAYS }} días.</b> Si no te sirve, te devolvemos tu dinero.</p>
     <div class="pay-logos" aria-label="Aceptamos Visa, Mastercard y American Express">
       <svg viewBox="0 0 48 30" role="img" aria-label="Visa"><rect width="48" height="30" rx="4" fill="#fff" stroke="#ddd"/><text x="24" y="20" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-style="italic" font-size="13" fill="#1a1f71">VISA</text></svg>
       <svg viewBox="0 0 48 30" role="img" aria-label="Mastercard"><rect width="48" height="30" rx="4" fill="#fff" stroke="#ddd"/><circle cx="20" cy="15" r="8" fill="#eb001b"/><circle cx="28" cy="15" r="8" fill="#f79e1b" fill-opacity=".9"/></svg>
@@ -53,10 +48,20 @@
       <span>🔒 Pago cifrado</span>
     </div>
     <div id="pay-brand"></div>
-    <p class="small muted" style="text-align:center">Pago seguro · Garantía de {{ cfg.GUARANTEE_DAYS }} días</p>
+    <p class="small muted pay-note">Nuestro procesador de pagos guarda tu tarjeta de forma segura por si agregas algún extra después. Nada más se cobra sin que tú lo confirmes.</p>
   </div>
   {% endif %}
   <div id="whop-checkout"></div>
+  {% if plans.parabolas or plans.oraciones %}
+  <p class="extras-h">Opcional: agrega algo a tu pedido</p>
+  <label class="bump" data-bump="parabolas"><input type="checkbox" data-key="parabolas"><img class="bump-thumb" src="{{ url_for('static', filename='img/book-parabolas.webp') }}" alt="" width="62" height="90" loading="lazy">
+    <span><b>«{{ products.parabolas.name }}» · +${{ '%.0f'|format(products.parabolas.price) }}</b>
+    <span class="small muted">Qué quiso decir Jesús en cada una y cómo vivirla hoy.</span></span></label>
+  <label class="bump" data-bump="oraciones"><input type="checkbox" data-key="oraciones"><img class="bump-thumb" src="{{ url_for('static', filename='img/book-oraciones.webp') }}" alt="" width="62" height="90" loading="lazy">
+    <span><b>«{{ products.oraciones.name }}» · +${{ '%.0f'|format(products.oraciones.price) }}</b>
+    <span class="small muted">Una oración breve con su versículo, para cada día del año.</span></span></label>
+  {% endif %}
+  <p class="small muted center" id="total"></p>
 </div>
 
 <script>

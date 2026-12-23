@@ -1,6 +1,6 @@
 # Biblia Clara: испанская Bible-воронка
 
-Квиз (13 экранов) → оффер «Plan Bíblico Personalizado de 90 días» $17 → чекаут Whop с 2 бампами →
+Квиз (первый экран сразу вопрос, без email) → бесплатный результат и оффер «Plan Bíblico Personalizado de 90 días» $17 → email и карта на одном экране, 2 бампа под кнопкой →
 OTO 1 (по цели из квиза) → даунселл → OTO 2 (аудио) → личный кабинет с планом, PDF и ежедневным письмом.
 Оба канона: евангелический (66 книг) и католический (73 книги, свои дни и нумерация стихов).
 
@@ -80,7 +80,7 @@ flask --app app run --debug              # http://localhost:5000/quiz
 - **Докупка остального плана.** Купившие 30 дней видят дни 31–90 под замком; `plan_resto` за $9 открывает их. Предложение стоит в кабинете, на страницах дней с 21-го, и уходит шестью письмами из приложения (дни 22, 27, 30, 31, 34, 40).
 - **Покупки в кабинете в один клик.** Всё, что человек не купил в воронке, в кабинете покупается одной кнопкой по сохранённой карте (`/api/comprar/...`); без сохранённой карты показывается встроенный чекаут.
 - **Новые планы в Whop:** `WHOP_PLAN_PLAN30` ($7) и `WHOP_PLAN_PLAN_RESTO` ($9). Пока переменные пустые, даунселл и докупка выключены и воронка работает как раньше.
-- **Подписка «Club» ($4.99/мес, `WHOP_PLAN_CLUB` — план с типом renewal, период 30 дней).** Галочка стоит в трёх местах: на шаге с email в квизе (тогда на чекауте она уже отмечена), третьей строкой на чекауте, и отдельным шагом после второго апселла. Плюс карточка в кабинете с 45–60-го дня и письма D1–D3. Везде указана цена и то, что списание ежемесячное. Подписка списывается отдельным платежом по сохранённой карте сразу после оплаты фронта (в одну корзину с разовыми планами Whop её может не принять). Доступ снимается по вебхукам `membership.*`: добавь их в вебхук Whop (сейчас там только платежи). Отмена — кнопкой в кабинете (`POST /memberships/{id}/cancel` в конце оплаченного периода); если API не сработал, на `SUPPORT_EMAIL` уходит письмо с просьбой отменить вручную.
+- **Подписка «Club» ($4.99/мес, `WHOP_PLAN_CLUB` — план с типом renewal, период 30 дней).** Предлагается отдельным шагом после второго апселла; из квиза и первой оплаты убрана. Плюс карточка в кабинете с 45–60-го дня и письма D1–D3. Везде указана цена и то, что списание ежемесячное. Подписка списывается отдельным платежом по сохранённой карте сразу после оплаты фронта (в одну корзину с разовыми планами Whop её может не принять). Доступ снимается по вебхукам `membership.*`: добавь их в вебхук Whop (сейчас там только платежи). Отмена — кнопкой в кабинете (`POST /memberships/{id}/cancel` в конце оплаченного периода); если API не сработал, на `SUPPORT_EMAIL` уходит письмо с просьбой отменить вручную.
 - **Контент Club.** `content/club.json`: сейчас один месяц (30 псалмов). Второй месяц нужен до того, как первому подписчику исполнится 30 дней, иначе он увидит тот же план второй раз.
 - **Апселл в один клик.** Чекаут фронта собран на платёжных элементах Whop (`WHOP_CHECKOUT_MODE=elements`): форма карты создаётся с `setupFutureUsage: "off_session"`, браузер получает токен подтверждения, сервер создаёт платёж через `POST /payments` (`/api/pagar/<lead>`). Карта сохраняется, её идентификатор (`payt_…`) приходит в вебхуке `payment.succeeded` и дополнительно читается сразу после оплаты через `GET /payments/{id}`. OTO списываются по сохранённой карте (`member_id` + `payment_method_id`, `off_session=false`; при 3DS — редирект). API-ключу нужно разрешение `payment:charge` и чтение платежей. Если сохранённой карты нет, OTO-страница показывает встроенный чекаут, воронка не ломается.
 - **Запасной режим.** `WHOP_CHECKOUT_MODE=embed` возвращает прежний встроенный чекаут Whop (карта не сохраняется, апселлы просят карту заново). Страница сама переключается на него, если платёжные элементы не загрузились.
@@ -92,7 +92,7 @@ flask --app app run --debug              # http://localhost:5000/quiz
 ## Meta (пиксель + CAPI)
 
 - `META_PIXEL_ID` и `META_CAPI_TOKEN` (Events Manager → Settings → Conversions API).
-- События: `PageView`, `ViewContent` (старт квиза), `Lead` (email), `InitiateCheckout`, **`Purchase` — только фронт** (с бампами в сумме), **`UpsellPurchase` — кастомное событие для апселлов**, как у Zhihao. Браузер и сервер дедуплицируются по `event_id` (ID платежа Whop).
+- События: `PageView`, `ViewContent` (старт квиза), `QuizComplete` (кастомное: закончил квиз), `Lead` (email на чекауте или «отправить результат»), `InitiateCheckout`, **`Purchase` — только фронт** (с бампами в сумме), **`UpsellPurchase` — кастомное событие для апселлов**, как у Zhihao. Браузер и сервер дедуплицируются по `event_id` (ID платежа Whop).
 - Кампанию оптимизируй на `Purchase`.
 - Пока проверяешь, задай `META_TEST_EVENT_CODE` и смотри вкладку Test events.
 
@@ -151,7 +151,10 @@ OPENAI_API_KEY=... python scripts/generate_audio.py catolico
 ## Estadísticas y test A/B
 
 - `https://ТВОЙ_ДОМЕН/admin/stats?token=CRON_TOKEN` — página con abandono del quiz por pantalla, test A/B de tarifas y embudo. JSON: `&format=json`.
-- Test A/B en `/resultado`: mitad de los leads ve el selector de 3 planes, mitad solo el plan de $17. Variable `AB_TIERS`: `split` (por defecto), `tiers` (todos ven 3 planes) o `single` (todos ven solo $17). Decide por «$ por lead», no solo por conversión.
+- Página `/resultado`: por defecto todos ven solo el plan de $17. Variable `AB_TIERS`: `single` (por defecto), `tiers` (selector de 3 planes) o `split` (mitad y mitad).
+- Quiz anterior (con correo al final): `/admin/stats?token=CRON_TOKEN&quiz=1`.
+- Pasos del pago: `checkout_started` (abrió el formulario) → `pay_form_ready` (cargó) → `pay_method_selected` (puede marcarse solo: Whop elige el primer método) → `pay_card_complete` (datos completos) → `pay_click` → `pay_attempt` (llegó a Whop) → `paid_front`. `pay_form_failed` y `pay_error` guardan el motivo en los logs.
+- `VIDEO_CTA_AT`: segundo del VSL en que aparecen los botones. `0` (por defecto) = siempre visibles.
 
 
 ## Correo (Brevo)

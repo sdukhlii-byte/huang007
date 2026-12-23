@@ -259,14 +259,13 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(r.status_code, 410)
 
     def test_08_club_subscription(self):
-        """Club: se marca junto al correo, sale marcado en el checkout, se cobra aparte con la tarjeta guardada,
+        """Club: no se ofrece en el quiz ni en el checkout; con club=1 se cobra aparte con la tarjeta guardada,
         se entrega por webhook y se quita cuando la membresía termina."""
-        self.assertIn('id="club_optin"', self.c.get("/quiz").get_data(as_text=True))
+        self.assertNotIn("club_optin", self.c.get("/quiz").get_data(as_text=True))
         r = self.c.post("/api/lead", json={"answers": dict(ANSWERS), "email": "club@example.com", "club_optin": True})
         lid = r.get_json()["lead_id"]
         page = self.c.get(f"/resultado/{lid}").get_data(as_text=True)
-        self.assertIn('id="club-check" data-club="1" checked', page)
-        self.assertIn("al mes", page)
+        self.assertNotIn("club-check", page)
         created = mock.Mock(status_code=201)
         created.json.return_value = {"id": "pay_cf", "status": "open", "client_secret": "cs"}
         with mock.patch("services.whop.requests.post", return_value=created) as m:
@@ -330,6 +329,75 @@ class FlowTest(unittest.TestCase):
         self.assertIn("¿Y el día 91?", self.c.get(f"/oto/3/{lid2}").get_data(as_text=True))
         r = self.c.post(f"/api/oto/3/{lid2}", json={"accept": False})
         self.assertIn("/gracias/", r.get_json()["next"])
+
+    def test_11_email_and_card_on_one_screen(self):
+        """Quiz sin correo -> resultado gratis -> el correo se pide junto a la tarjeta."""
+        from models import FunnelEvent
+        r = self.c.post("/api/lead", json={"answers": ANSWERS})
+        self.assertEqual(r.status_code, 200)
+        lid = r.get_json()["lead_id"]
+        s = Session()
+        self.assertIsNone(s.get(Lead, lid).email)
+        page = self.c.get(f"/resultado/{lid}").get_data(as_text=True)
+        self.assertIn('id="co-email"', page)
+        self.assertIn('id="later-email"', page)
+        self.assertLess(page.index('id="co-email"'), page.index('id="pay-el"'))
+        self.assertLess(page.index('id="pay-btn"'), page.index('data-key="parabolas"'))
+        self.assertNotIn("cta-locked", page.replace("classList.contains('cta-locked')", ""))
+        # sin correo no se crea el pago
+        with mock.patch("services.whop.requests.post") as m:
+            bad = self.c.post(f"/api/pagar/{lid}", json={"confirmation_token": "c", "items": ["plan90"]})
+            self.assertEqual((bad.status_code, bad.get_json()["error"]), (400, "email"))
+            self.assertFalse(m.called)
+        self.assertEqual(self.c.post(f"/api/email/{lid}", json={"email": "malo"}).status_code, 400)
+        created = mock.Mock(status_code=201)
+        created.json.return_value = {"id": "pay_one", "status": "open", "client_secret": "cs"}
+        with mock.patch("services.whop.requests.post", return_value=created) as m, mock.patch("app.meta_capi.send_event") as capi:
+            r = self.c.post(f"/api/pagar/{lid}", json={"confirmation_token": "c", "items": ["plan90"], "email": " Ana@Gmail.com ", "email_event_id": "ev1"})
+            self.assertEqual(m.call_args.kwargs["json"]["email"], "ana@gmail.com")
+            self.assertEqual((capi.call_args.args[0], capi.call_args.kwargs["event_id"]), ("Lead", "ev1"))
+            self.c.post(f"/api/email/{lid}", json={"email": "ana2@gmail.com"})
+            self.assertEqual(capi.call_count, 1)  # Lead se envía una sola vez
+        self.assertEqual(r.status_code, 200)
+        # pasos del formulario: una fila por paso, y solo pasos conocidos
+        for st in ("form_ready", "form_ready", "card_complete", "pay_click", "inventado"):
+            self.assertEqual(self.c.post(f"/api/ev/{lid}", json={"s": st}).status_code, 204)
+        s.expire_all()
+        steps = [e.step for e in s.query(FunnelEvent).filter_by(lead_id=lid)]
+        self.assertEqual(steps.count("pay_form_ready"), 1)
+        self.assertEqual({x for x in steps if x.startswith("pay_")}, {"pay_attempt", "pay_form_ready", "pay_card_complete", "pay_click"})
+        # un comprador no cambia su correo desde aquí
+        webhook(self.c, "pay_one", lid, ["plan_front"], 17, member="mber_o", pm="payt_o")
+        self.c.post(f"/api/email/{lid}", json={"email": "otro@gmail.com"})
+        s.expire_all()
+        self.assertEqual(s.get(Lead, lid).email, "ana2@gmail.com")
+        # si el pago llega sin correo guardado (enlace directo o checkout embebido), se toma el de Whop
+        lid2 = self.c.post("/api/lead", json={"answers": ANSWERS}).get_json()["lead_id"]
+        with mock.patch("app.mailer.send") as ms:
+            webhook(self.c, "pay_two", lid2, ["plan_front"], 17, member="mber_t2", pm="payt_t2")
+            self.assertEqual(ms.call_args.args[0], "test@example.com")
+
+    def test_12_stats_do_not_mix_quiz_versions(self):
+        for i, st in enumerate(("genero", "bienvenida")):
+            self.c.post("/api/q", json={"v": "visitor-old-1", "s": st, "i": i})
+        for i, st in enumerate(("q_david", "respuesta1", "genero")):
+            self.c.post("/api/q", json={"v": "visitor-new-1", "s": st, "i": i, "q": 2})
+        new = self.c.get("/admin/stats?token=cron&format=json").get_json()
+        self.assertEqual([x["paso"] for x in new["quiz_abandono"]][:3], ["q_david", "respuesta1", "genero"])
+        old = self.c.get("/admin/stats?token=cron&format=json&quiz=1").get_json()
+        self.assertEqual([x["paso"] for x in old["quiz_abandono"]][:2], ["genero", "bienvenida"])
+        self.assertEqual(self.c.get("/admin/stats?token=cron").status_code, 200)
+
+    def test_13_local_price_is_optional(self):
+        import app as appmod
+        with mock.patch("requests.get", side_effect=OSError("sin red")):
+            appmod.FX.update(at=0, rates={})
+            self.assertEqual(self.c.get("/api/cambio/mxn").get_json(), {})
+        appmod.FX.update(at=0, rates={})
+        ok = mock.Mock(); ok.json.return_value = {"usd": {"mxn": 18.0}}
+        with mock.patch("requests.get", return_value=ok):
+            self.assertEqual(self.c.get("/api/cambio/MXN").get_json(), {"code": "MXN", "rate": 18.0})
+        self.assertEqual(self.c.get("/api/cambio/XXX").get_json(), {})
 
     def test_03_catholic_plan_and_family_oto(self):
         lid = self._lead(tradicion="catolico", objetivo="familia", q_libros="73")
