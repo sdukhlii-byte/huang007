@@ -13,7 +13,7 @@
 9. Голос тёплый и прямой, без мата и провокаций: аудитория — верующие 35–65.
 10. Meta: не утверждать религию читателя («¿Eres cristiano?» нельзя). Пишем от первого лица или о ситуации.
 
-CTA во всех объявлениях ведёт на `/quiz` (кнопка «Más información» / «Hacer el test»).
+CTA в объявлениях 1–5 ведёт на `/quiz` (кнопка «Más información» / «Hacer el test»).
 
 ---
 
@@ -181,20 +181,56 @@ Haz el test de 1 minuto y recibe tu plan 👇
 
 ---
 
-## VSL · 3–4 минуты, вертикаль 9:16
+## VSL · около 2 минут, формат 4:5 (1080×1350)
 
-Формат как у Zhihao: без лица, динамичные субтитры (чёрный текст, акцент цветом на боли), простые AI-сцены
-из библейских историй, скрины самого продукта вместо «дашбордов с деньгами». Подключается на странице
-оффера переменной `VIDEO_URL`. Кнопка на странице видна сразу: на чеке $15 задержка CTA на 10 минут не нужна.
+Один ролик на оба маршрута: после квиза (`VIDEO_URL`) и на странице `/video` (`VIDEO_URL_DIRECT`).
+Поэтому диктор не упоминает тест и не говорит «ты только что ответил».
+Без лица: рисованные сцены и настоящие экраны продукта, крупные субтитры. Первые 3 секунды понятны без звука.
+Голос: спокойный, тёплый, нейтральный латиноамериканский испанский. Около 290 слов.
 
-| Время | Блок | Текст диктора (ES) | В кадре |
+| Время | Блок | Диктор (ES) | В кадре |
 |---|---|---|---|
-| 0:00–0:20 | Хук через отрицание | No es otro devocional. No es «la Biblia en un año». No es un curso de teología. Es la razón por la que llevas años leyendo la Biblia… y todavía se te enreda. | Перечёркиваются три иконки |
-| 0:20–0:50 | Боль + снятие вины | Empiezas Génesis con ganas. Llegas a Levítico. Y la dejas. Y te sientes culpable. No es tu culpa. Nadie te dijo esto: | Закладка, застрявшая на Левите |
-| 0:50–1:30 | Механизм | La Biblia no está escrita en orden cronológico. Los profetas están lejos de los reyes a los que les hablaron. Los salmos de David, lejos de su vida. Es como ver una serie con los capítulos mezclados. | Таймлайн: книги перемешаны, потом выстраиваются |
-| 1:30–2:20 | Демонстрация продукта | Por eso hicimos esto: los pasajes clave, en orden, de la Creación al Apocalipsis. Uno por día. 90 días. Mira el Día 1. [показ] Lectura. Contexto. Qué significa. Qué hago hoy con esto. Y una oración. | Скринкаст страницы «Día 1» на телефоне |
-| 2:20–2:50 | «No necesitas» | No necesitas griego. No necesitas un seminario. No necesitas una hora al día. Necesitas tu Biblia, diez minutos, y el orden. | Три строки появляются по одной |
-| 2:50–3:20 | Цена + гарантия | Cuesta 15 dólares. Una sola vez. Unos 17 centavos por día. Sin suscripción. Y si en 30 días no te ayuda, te devolvemos el dinero. | Крупно «$15 · pago único» |
-| 3:20–3:45 | Три варианта + CTA | Puedes no hacer nada. Puedes armarlo tú solo, y tardar meses. O puedes empezar hoy el Día 1. El botón está debajo de este video. | Стрелки вниз на кнопку |
+| 0:00–0:12 | Хук | Si te pierdes cuando lees la Biblia, no es falta de fe. Tampoco es falta de disciplina. Es algo que casi nadie te explica. | Текст: «¿Te pierdes al leer la Biblia?». Закладка застряла в середине книги |
+| 0:12–0:32 | Узнавание | Empiezas en Génesis con ganas. Llegas a Levítico. Leyes, medidas, sacrificios. Un día no lees. Luego otro. Y la Biblia vuelve al estante. | Календарь: отмеченные дни обрываются |
+| 0:32–0:58 | Механизм | La Biblia no está escrita en el orden en que pasó. Los profetas aparecen cientos de páginas después de los reyes a los que les hablaron. Y los salmos de David están lejos de la vida de David. Es como ver una serie con los capítulos mezclados. Claro que te pierdes. | Книги-карточки перемешаны, затем встают в ряд |
+| 0:58–1:28 | Продукт | Por eso hicimos un plan de noventa días que sigue la historia en orden, de la Creación al Apocalipsis. Un pasaje clave por día. Y con cada uno, la explicación: quién habla, qué está pasando, qué significa y qué tiene que ver contigo hoy. Mira, así se ve el Día 1. | Запись экрана: «Día 1», прокрутка по блокам |
+| 1:28–1:42 | Возражения | No necesitas saber griego. No necesitas una hora libre. Necesitas tu Biblia y unos diez minutos al día. Hay versión evangélica y versión católica. | Четыре строки по одной |
+| 1:42–1:58 | Цена и гарантия | Cuesta diecisiete dólares. Un solo pago, sin suscripción. Y si en treinta días no te ayuda a entender mejor la Biblia, nos escribes y te devolvemos tu dinero. | «$17 USD · un solo pago», «30 días de garantía» |
+| 1:58–2:08 | Призыв | Toca el botón que está debajo de este video, y empieza hoy con el Día 1. | Стрелка вниз на кнопку |
 
-Субтитры и хронометраж подгоняются под озвучку. Реальные отзывы вставляются блоком после 2:20, когда появятся.
+**Чего в ролике нет специально:** отзывов и числа покупателей (их пока нет), «последнего дня» и зачёркнутой цены.
+**Что проверить носителю языка:** весь текст и ударения диктора.
+
+## Объявления для маршрута B (ведут на `/video`)
+
+Объявления 1–5 обещают тест, их вести на `/video` нельзя. Для видео нужны эти:
+
+### B1 · механизм
+**Заголовок:** Por qué te pierdes al leer la Biblia
+**Кнопка:** Más información
+
+Empiezas en Génesis con ganas.
+
+Llegas a Levítico.
+
+Y la Biblia vuelve al estante.
+
+No es falta de fe.
+
+Hay una razón, y en este video de 2 minutos te la mostramos.
+
+### B2 · сериал
+**Заголовок:** La Biblia no está en el orden en que pasó
+**Кнопка:** Más información
+
+Imagina ver una serie con los capítulos mezclados.
+
+El final antes que el principio.
+
+Los personajes hablando de cosas que todavía no viste.
+
+Así leemos la Biblia casi todos.
+
+En este video de 2 minutos ves cómo cambia cuando la lees en orden.
+
+**Ссылка:** `https://mibibliaclara.com/video?utm_source=fb&utm_campaign={{campaign.name}}&utm_content={{ad.name}}`

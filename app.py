@@ -445,7 +445,8 @@ def api_email(lead_id):
 
 
 # Pasos del formulario de pago, para saber dónde se detiene la gente (una fila por persona y paso)
-PAY_STEPS = {"form_ready", "form_failed", "method_selected", "card_complete", "pay_click", "pay_error"}
+PAY_STEPS = {"form_ready", "form_failed", "method_selected", "card_complete", "pay_click", "pay_error", "local_price",
+             "video_sound", "video_25", "video_50", "video_75", "video_100"}
 
 
 @app.post("/api/ev/<lead_id>")
@@ -454,7 +455,7 @@ def api_pay_step(lead_id):
     if d.get("s") not in PAY_STEPS:
         return "", 204
     lead = get_lead(lead_id)
-    step = f"pay_{d['s'].removeprefix('pay_')}" if d["s"].startswith("pay_") else f"pay_{d['s']}"
+    step = d["s"] if d["s"].startswith(("pay_", "video_")) else f"pay_{d['s']}"
     s = Session()
     if step == "pay_error" or not s.query(FunnelEvent.id).filter_by(lead_id=lead.id, step=step).first():
         track(lead.id, step, detail=str(d.get("d") or "")[:200])
@@ -524,6 +525,59 @@ def resultado(lead_id):
                            testimonios=content.testimonios(), error=request.args.get("error"))
 
 
+def offer_url(lead, **kw):
+    """Página de venta de esta persona: el resultado del quiz o la página del video."""
+    if lead.from_video:
+        return url_for("video", l=lead.id, **kw)
+    return url_for("resultado", lead_id=lead.id, **kw)
+
+
+VIDEO_COOKIE = "bc_v"
+
+
+@app.get("/video")
+def video():
+    """Ruta B: anuncio -> video -> pago, sin quiz. Cada visitante recibe un lead vacío (sin correo) para poder pagar."""
+    s = Session()
+    lid = request.args.get("l") or request.cookies.get(VIDEO_COOKIE)
+    lead = s.get(Lead, lid) if lid else None
+    if lead is not None and not lead.from_video:
+        lead = None
+    if lead is not None and lead.is_buyer:
+        # el enlace del correo abre el plan; una cookie sola también, es el mismo navegador
+        return redirect(url_for("mi_plan", token=lead.access_token))
+    if lead is None:
+        utm = {k: request.args[k][:300] for k in ("utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid")
+               if request.args.get(k)}
+        fbclid = utm.get("fbclid")
+        lead = Lead(goal="acercarme", level="principiante", answers_json='{"ruta": "video"}', utm_json=json.dumps(utm),
+                    fbp=request.cookies.get("_fbp"),
+                    fbc=request.cookies.get("_fbc") or (f"fb.1.{int(time.time() * 1000)}.{fbclid}" if fbclid else None),
+                    client_ip=client_ip(), user_agent=request.headers.get("User-Agent"))
+        s.add(lead)
+        s.commit()
+    if not s.query(FunnelEvent.id).filter_by(lead_id=lead.id, step="video_view").first():
+        track(lead.id, "video_view")
+    plans = {k: config.whop_plan_id(k) for k in [*config.FRONTS, *config.BUMPS]}
+    plans["completo"] = None
+    resp = app.make_response(render_template("video.html", lead=lead, plans=plans, d1=content.day("evangelico", 1),
+                                             testimonios=content.testimonios(), error=request.args.get("error")))
+    resp.set_cookie(VIDEO_COOKIE, lead.id, max_age=60 * 86400, httponly=True, samesite="Lax", secure=request.is_secure)
+    resp.headers["Cache-Control"] = "no-store"  # cada visitante tiene su propio lead
+    return resp
+
+
+@app.post("/api/canon/<lead_id>")
+def api_canon(lead_id):
+    """En /video no hay quiz: la Biblia (66 o 73 libros) se elige junto al pago."""
+    lead = get_lead(lead_id)
+    canon = (request.get_json(force=True, silent=True) or {}).get("canon")
+    if canon in ("evangelico", "catolico") and not lead.is_buyer:
+        lead.canon = canon
+        Session().commit()
+    return "", 204
+
+
 @app.get("/oferta/<lead_id>")
 def oferta(lead_id):
     """Downsell del frente para quien no compró el plan completo: los primeros 30 días por menos.
@@ -532,11 +586,11 @@ def oferta(lead_id):
     if lead.is_buyer:
         return redirect(url_for("mi_plan", token=lead.access_token))
     if not config.whop_plan_id("plan30"):
-        return redirect(url_for("resultado", lead_id=lead.id))
+        return redirect(offer_url(lead))
     deadline = downsell_deadline(lead, start=True)
     if datetime.now(timezone.utc) >= deadline:
         track(lead.id, "ds_expired")
-        return redirect(url_for("resultado", lead_id=lead.id))
+        return redirect(offer_url(lead))
     days = content.plan(lead.canon)
     plans = {k: config.whop_plan_id(k) for k in [*config.FRONTS, *config.BUMPS, config.CLUB]}
     return render_template("oferta.html", lead=lead, preview=days[:config.DOWNSELL_DAYS], plans=plans,
@@ -550,12 +604,38 @@ def checkout_started(lead_id):
     items = [k for k in data.get("items", []) if k in config.PRODUCTS]
     if not lead.checkout_started_at:
         lead.checkout_started_at = now()
+        lead.fbp = lead.fbp or request.cookies.get("_fbp")  # en /video el píxel crea la cookie después de cargar
+        lead.fbc = lead.fbc or request.cookies.get("_fbc")
         Session().commit()
     value = sum(config.PRODUCTS[k]["price"] for k in items)
     track(lead.id, "checkout_started", items=items)
     meta_capi.send_event("InitiateCheckout", event_id=data.get("event_id") or f"ic_{uuid.uuid4().hex}",
-                         lead=lead, value=value, url=f"{config.BASE_URL}/resultado/{lead.id}")
+                         lead=lead, value=value, url=f"{config.BASE_URL}{offer_url(lead)}")
     return jsonify({"ok": True})
+
+
+def cart(data):
+    """Producto principal y extras elegidos: (front, claves, planes de Whop)."""
+    front = data.get("front") if data.get("front") in config.FRONTS else "plan90"
+    included = config.PRODUCTS[front].get("includes", [])
+    keys = [front] + [k for k in config.BUMPS if k in (data.get("items") or []) and k not in included]
+    return front, keys, [config.whop_plan_id(k) for k in keys]
+
+
+@app.post("/api/cotizar/<lead_id>")
+def api_quote(lead_id):
+    """Precio del pedido en la moneda del país (cotización de Whop). Sin cotización, la página cobra en USD."""
+    get_lead(lead_id)
+    data = request.get_json(force=True, silent=True) or {}
+    country = str(data.get("country") or "").upper()
+    local = config.LOCAL_COUNTRIES.get(country)
+    _, _, plan_ids = cart(data)
+    if not (config.LOCAL_PRICES and local and all(plan_ids)):
+        return jsonify({"ok": False})
+    q = whop.create_quote(plan_ids=plan_ids, country=country, ip=client_ip())
+    if not q or q["currency"] != local["currency"]:
+        return jsonify({"ok": False})
+    return jsonify({"ok": True, **q, "save_card": local["save_card"]})
 
 
 @app.post("/api/pagar/<lead_id>")
@@ -564,12 +644,9 @@ def api_pagar(lead_id):
     productos elegidos; el servidor crea el pago en Whop. La tarjeta queda guardada para los upsells."""
     lead = get_lead(lead_id)
     data = request.get_json(force=True, silent=True) or {}
-    front = data.get("front") if data.get("front") in config.FRONTS else "plan90"
+    front, keys, plan_ids = cart(data)
     if front == "plan30" and data.get("source") == "oferta" and not downsell_open(lead):
         return jsonify({"ok": False, "error": "expired"}), 410
-    included = config.PRODUCTS[front].get("includes", [])
-    keys = [front] + [k for k in config.BUMPS if k in (data.get("items") or []) and k not in included]
-    plan_ids = [config.whop_plan_id(k) for k in keys]
     if not all(plan_ids):
         return jsonify({"ok": False, "error": "not_configured"}), 400
     email = str(data.get("email") or "").strip().lower()
@@ -577,13 +654,17 @@ def api_pagar(lead_id):
         save_email(lead, email, "checkout", data.get("email_event_id"))
     if not lead.email:
         return jsonify({"ok": False, "error": "email"}), 400
+    quote_id = str(data.get("quote_id") or "")
+    quote_id = quote_id if quote_id.startswith("pq_") else None
     res = whop.create_front_payment(
+        quote_id=quote_id,
         confirmation_token=data.get("confirmation_token"), email=lead.email, plan_ids=plan_ids,
         return_url=f"{config.BASE_URL}{url_for('pago_retorno', lead_id=lead.id)}",
         metadata={"lead_id": lead.id, "kind": "front", "items": ",".join(keys),
                   "club": "1" if (data.get("club") and club_enabled()) else "0"},
     )
-    track(lead.id, "pay_attempt", items=keys, ok=res.get("ok"), error=res.get("error"), club=bool(data.get("club")))
+    track(lead.id, "pay_attempt", items=keys, ok=res.get("ok"), error=res.get("error"), club=bool(data.get("club")),
+          local=bool(quote_id), method=str(data.get("method") or "")[:30])
     if not res.get("ok"):
         return jsonify({"ok": False, "error": res.get("error")}), 402
     return jsonify({"ok": True, "payment_id": res["payment_id"], "client_secret": res["client_secret"],
@@ -619,10 +700,24 @@ def pago_retorno(lead_id):
     lead = get_lead(lead_id)
     status = request.args.get("status", "")
     if status in ("failed", "canceled"):
-        return redirect(url_for("resultado", lead_id=lead.id, error="pago"))
+        return redirect(offer_url(lead, error="pago"))
     payment = request.args.get("payment", "")
-    sync_payment(lead, payment)
+    state = sync_payment(lead, payment)
+    Session().refresh(lead)
+    # OXXO, SPEI, PSE…: la persona vuelve antes de que el dinero llegue. No se le ofrecen extras hasta que pague.
+    if request.args.get("wait") == "1" or (not lead.is_buyer and state not in whop.PAID and status not in ("succeeded", "")):
+        return redirect(url_for("pago_pendiente", lead_id=lead.id))
     return redirect(url_for("oto", step="1", lead_id=lead.id, payment=payment))
+
+
+@app.get("/pago/pendiente/<lead_id>")
+def pago_pendiente(lead_id):
+    """Pago iniciado con un método que tarda (efectivo, transferencia). El webhook entrega el plan cuando se confirma."""
+    lead = get_lead(lead_id)
+    if lead.is_buyer:
+        return redirect(url_for("oto", step="1", lead_id=lead.id))
+    track(lead.id, "pay_pending")
+    return render_template("pendiente.html", lead=lead, back=offer_url(lead))
 
 
 @app.get("/oto/<step>/<lead_id>")
@@ -843,7 +938,7 @@ def mi_plan(token):
     days = content.plan(lead.canon)
     total = lead.plan_days
     if not total:
-        return redirect(url_for("resultado", lead_id=lead.id))
+        return redirect(offer_url(lead))
     o1, o1d = oto_products(lead)["1"], oto_products(lead)["1d"]
     offers = [k for k in ("parabolas", "oraciones", o1, "audio") if not lead.owns(k)]
     if o1 in offers and lead.owns(o1d):
@@ -1176,6 +1271,9 @@ COMPARE = [("start", "Abrieron el quiz", None), ("screen2", "Pasaron la primera 
            ("click", "Tocaron «Pagar»", "pay_click"), ("attempt", "El pago llegó a Whop", "pay_attempt"),
            ("paid", "Pagaron", "paid_front")]
 NEW_IN_V2 = {"card", "click"}  # antes no se medían
+VIDEO_STEPS = [("video_view", "abrió la página"), ("video_sound", "activó el sonido"), ("video_25", "vio el 25%"),
+               ("video_50", "vio el 50%"), ("video_75", "vio el 75%"), ("video_100", "vio el video entero")]
+VIDEO_LABELS = {"start": "abrieron la página", "screen2": "activaron el sonido", "finished": "vieron la mitad del video"}
 
 
 def pct(n, base):
@@ -1199,14 +1297,19 @@ def version_stats(s):
         first[i] = min(first.get(i, _aware(x.created_at)), _aware(x.created_at))
     cuts = [(v, datetime.fromisoformat(frm) if frm else tracking) for v, _, frm, _ in config.FUNNEL_VERSIONS]
 
+    video_ids = {i for i, x in leads.items() if x.from_video}
+    vkey = config.VIDEO_ROUTE[0]
+
     def version_of(lid):
+        if lid in video_ids:
+            return vkey
         found = None  # None: personas anteriores a que el quiz se midiera
         for v, frm in cuts:
             if frm and first[lid] >= frm:
                 found = v
         return found
 
-    out = {v: {"steps": {}, "ab": {}, "ingresos_usd": 0.0} for v, _ in cuts}
+    out = {v: {"steps": {}, "ab": {}, "ingresos_usd": 0.0} for v in [*(v for v, _ in cuts), vkey]}
     offer_ab = {}
     for lid, step, _, data in rows:
         if lid in skip:
@@ -1234,9 +1337,14 @@ def version_stats(s):
     for v, d in out.items():
         prefix = r"q\d\d:" if v == "1" else r"q2_\d\d:"
         quiz = sorted((k, len(ids)) for k, ids in d["steps"].items() if re.match(prefix, k))
-        d["quiz"], prev, start = [], None, (quiz[0][1] if quiz else 0)
         finished = len(d["steps"].get("offer_view", ()))
-        for k, n in quiz + ([("x:terminó y vio la oferta", finished)] if quiz else []):
+        if v == vkey:
+            quiz = [(f"x:{name}", len(d["steps"].get(ev, ()))) for ev, name in VIDEO_STEPS]
+            quiz = quiz if quiz[0][1] else []
+        elif quiz:
+            quiz.append(("x:terminó y vio la oferta", finished))
+        d["quiz"], prev, start = [], None, (quiz[0][1] if quiz else 0)
+        for k, n in quiz:
             d["quiz"].append({"paso": k.split(":", 1)[1], "visitantes": n, "de_inicio_pct": pct(n, start) or 0,
                               "perdidos_pct": pct(prev - n, prev) or 0 if prev else 0})
             prev = n
@@ -1246,6 +1354,8 @@ def version_stats(s):
                 n = start
             elif key == "screen2":
                 n = quiz[1][1] if len(quiz) > 1 else 0
+            elif key == "finished" and v == vkey:
+                n = len(d["steps"].get("video_50", ()))
             else:
                 n = len(d["steps"].get(ev, ()))
             d["counts"][key] = None if v == "1" and key in NEW_IN_V2 else n
@@ -1265,6 +1375,7 @@ def admin_stats():
         abort(403)
     stats = version_stats(Session())
     names = {v: {"nombre": n, "nota": note} for v, n, _, note in config.FUNNEL_VERSIONS}
+    names[config.VIDEO_ROUTE[0]] = {"nombre": config.VIDEO_ROUTE[1], "nota": config.VIDEO_ROUTE[2]}
     v = request.args.get("v") or request.args.get("quiz")
     v = v if v in stats else config.FUNNEL_VERSIONS[-1][0]
     compare = []
@@ -1274,7 +1385,8 @@ def admin_stats():
             n = d["counts"][key]
             before = next((d["counts"][k] for k, _, _ in reversed(COMPARE[:i]) if d["counts"][k] is not None), None)
             cells[ver] = {"n": n, "del_anterior_pct": pct(n, before) if n is not None and before else None,
-                          "del_inicio_pct": pct(n, d["counts"]["start"]) if n is not None else None}
+                          "del_inicio_pct": pct(n, d["counts"]["start"]) if n is not None and i else None,
+                          "nota": VIDEO_LABELS.get(key) if ver == config.VIDEO_ROUTE[0] else None}
         compare.append({"paso": label, "versiones": cells})
     cur = stats[v]
     data = {"version": v, "versiones": names, "comparacion": compare,

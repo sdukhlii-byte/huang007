@@ -23,6 +23,8 @@ GUARANTEE_DAYS = int(env("GUARANTEE_DAYS", "30"))
 # Precio tachado ("antes $37"): actívalo solo si de verdad vendiste a ese precio (precio de referencia real).
 # VSL opcional (mp4 vertical 9:16 o URL de embed). Si está vacío, la página es solo carta.
 VIDEO_URL = env("VIDEO_URL")
+# Video de la ruta directa /video (anuncio -> video -> pago). Si está vacío usa VIDEO_URL; si no hay ninguno, foto.
+VIDEO_URL_DIRECT = env("VIDEO_URL_DIRECT") or VIDEO_URL
 # Segundo del VSL en que aparecen los botones de compra. 0 = visibles desde el principio.
 VIDEO_CTA_AT = int(env("VIDEO_CTA_AT", "0") or 0)
 SHOW_COMPARE_AT = env("SHOW_COMPARE_AT", "false").lower() == "true"
@@ -39,6 +41,18 @@ WHOP_ONE_CLICK = env("WHOP_ONE_CLICK", "true").lower() == "true"
 WHOP_CHECKOUT_MODE = env("WHOP_CHECKOUT_MODE", "elements").lower()
 WHOP_ENVIRONMENT = env("WHOP_ENVIRONMENT", "production").lower()  # production | sandbox
 WHOP_STATUS_POLLS = int(env("WHOP_STATUS_POLLS", "4"))
+
+# Precio y métodos de pago locales. En estos países Whop solo muestra OXXO, SPEI, PSE, Yape, Mercado Pago, etc.
+# si se cobra en la moneda local y SIN guardar la tarjeta (guardar=False: los extras piden el pago otra vez).
+# El importe lo fija Whop con una cotización (Payment Quotes). Si algo falla, se cobra en USD como siempre.
+LOCAL_PRICES = env("LOCAL_PRICES", "true").lower() == "true"
+LOCAL_COUNTRIES = {
+    "MX": {"currency": "mxn", "save_card": False},
+    "CO": {"currency": "cop", "save_card": False},
+    "PE": {"currency": "pen", "save_card": False},
+    "CL": {"currency": "clp", "save_card": False},
+    "ES": {"currency": "eur", "save_card": True},
+}
 
 # --- Meta ---
 META_PIXEL_ID = env("META_PIXEL_ID")
@@ -63,8 +77,10 @@ CRON_TOKEN = env("CRON_TOKEN", "change-me")
 # versión en que entró por primera vez, aunque vuelva después (por ejemplo, desde un correo).
 FUNNEL_VERSIONS = [
     ("1", "Antes", None, "Género primero, correo al final del quiz, tarjeta con dirección completa"),
-    ("2", "Desde el 23 dic", "2026-12-23T19:41:00+00:00", "Pregunta primero, resultado gratis, correo y tarjeta juntos, sin dirección"),
+    ("2", "Quiz desde el 23 dic", "2026-12-23T19:41:00+00:00", "Pregunta primero, resultado gratis, correo y tarjeta juntos, sin dirección"),
 ]
+# La ruta /video va siempre en su propia columna
+VIDEO_ROUTE = ("video", "Ruta video", "Anuncio → video → pago, sin quiz")
 # Correos de prueba que no cuentan en las estadísticas (separados por comas)
 STATS_EXCLUDE_EMAILS = {e.strip().lower() for e in env("STATS_EXCLUDE_EMAILS").split(",") if e.strip()}
 

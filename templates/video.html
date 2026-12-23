@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}La Biblia, en el orden en que pasó · {{ cfg.BRAND }}{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+{% block wrapclass %}has-sticky vpage{% endblock %}
+{% set price = '%.0f'|format(products.plan90.price) %}
+{% block body %}
+{% if error %}<div class="card" style="border-color:#b33a2c">El pago no se completó. Puedes intentarlo de nuevo abajo.</div>{% endif %}
+<h1 class="v-h1">Por qué te pierdes al leer la Biblia (y no es falta de fe)</h1>
+{% if cfg.VIDEO_URL_DIRECT %}
+<div class="vsl" id="vsl">
+  {% if cfg.VIDEO_URL_DIRECT.endswith('.mp4') %}<video id="vsl-video" src="{{ cfg.VIDEO_URL_DIRECT }}" autoplay muted playsinline preload="auto"></video>
+  <button type="button" class="vsl-sound" id="vsl-sound"><b>Tu video ya comenzó</b><span>🔊 Toca para escuchar</span></button>
+  {% else %}<iframe src="{{ cfg.VIDEO_URL_DIRECT }}" allow="autoplay; fullscreen" allowfullscreen></iframe>{% endif %}
+</div>
+{% else %}
+<img class="photo" src="{{ url_for('static', filename='img/hero-orden.webp') }}" alt="Persona leyendo la Biblia con su plan en el celular" width="900" height="1125" fetchpriority="high">
+{% endif %}
+<button class="btn go-btn" id="go">Quiero leerla en orden →<span class="sub">${{ price }} USD · pago único</span></button>
+<p class="small muted center" style="margin-top:10px">🔒 Pago seguro · Garantía de {{ cfg.GUARANTEE_DAYS }} días · Acceso inmediato</p>
+
+{% set front = "plan90" %}{% include "_checkout_zone.html" %}
+
+<div class="letter">
+<h2>Lo que recibes</h2>
+<ul class="ticks">
+  <li><b>90 días en orden,</b> de la Creación al Apocalipsis: los pasajes clave de toda la Biblia.</li>
+  <li><b>Cada día explicado:</b> quién habla, cuándo, por qué y qué tiene que ver contigo.</li>
+  <li><b>En tu celular y en PDF,</b> con unos 10 minutos al día.</li>
+  <li><b>Dos regalos:</b> la guía «Cómo leer la Biblia sin perderte» y tu registro de 90 días.</li>
+</ul>
+<img class="viz" src="{{ url_for('static', filename='img/bundle-plan90.webp') }}" alt="El plan de 90 días en libro, en PDF y en el celular" width="1080" height="787" loading="lazy" decoding="async">
+<h2>Mira el Día 1</h2>
+<div class="sample">
+  <div class="sec-label" style="margin-top:0">Día 1: {{ d1.titulo }} · {{ d1.lectura }}</div>
+  <p><b>Contexto.</b> {{ d1.contexto }}</p>
+  <p><b>Qué significa.</b> {{ d1.explicacion }}</p>
+  <p style="margin:0"><b>Para tu vida hoy.</b> {{ d1.aplicacion }}</p>
+</div>
+{% if testimonios %}<h2>Lo que dicen quienes ya lo están haciendo</h2>
+{% for t in testimonios %}<div class="quote">«{{ t.texto }}»<br><span class="small muted">{{ t.nombre }}{% if t.lugar %}, {{ t.lugar }}{% endif %}</span></div>{% endfor %}{% endif %}
+<div class="guarantee">
+  <img class="seal" src="{{ url_for('static', filename='img/sello-garantia.webp') }}" alt="" width="86" height="86" loading="lazy">
+  <b>El riesgo es nuestro, no tuyo.</b>
+  <p style="margin:.5em 0 0">Tienes {{ cfg.GUARANTEE_DAYS }} días. Si no te ayuda a entender la Biblia mejor, nos escribes y te devolvemos tu dinero.</p>
+</div>
+<h2>Preguntas frecuentes</h2>
+<details class="faq"><summary>¿Es una suscripción?</summary><p>No. Pagas una sola vez y el plan es tuyo.</p></details>
+<details class="faq"><summary>¿Sirve si soy católico?</summary><p>Sí. Al pagar eliges tu Biblia: la de 66 libros o la católica, de 73. El plan se adapta.</p></details>
+<details class="faq"><summary>¿Y si un día no puedo?</summary><p>Retomas donde lo dejaste. Los días no vencen.</p></details>
+<details class="faq"><summary>¿Cómo lo recibo?</summary><p>Se abre en cuanto se confirma tu pago y te enviamos el enlace a tu correo.</p></details>
+<button class="btn go-btn">Empezar mi Día 1 →<span class="sub">${{ price }} USD · pago único</span></button>
+</div>
+<div class="sticky" id="sticky"><button class="btn go-btn">Quiero mi plan · ${{ price }} →</button></div>
+{% endblock %}
+{% block scripts %}
+{% set front = "plan90" %}{% include "_checkout_js.html" %}
+{% include "_vsl_track.html" %}
+<script>
+(function () {
+  px('ViewContent', { content_name: 'video' });
+  var v = document.getElementById('vsl-video'), snd = document.getElementById('vsl-sound'); if (!v) return;
+  snd.addEventListener('click', function () { v.muted = false; v.currentTime = 0; v.play(); snd.remove(); });
+  v.addEventListener('click', function () { if (!snd.isConnected) { v.paused ? v.play() : v.pause(); } });
+  document.querySelectorAll('.go-btn').forEach(function (b) { b.addEventListener('click', function () { v.pause(); }); });
+})();
+</script>
+{% endblock %}

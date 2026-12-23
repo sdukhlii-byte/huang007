@@ -119,7 +119,7 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 .guarantee { border: 2px solid var(--good); background: #f3faf5; border-radius: 12px; padding: 16px; margin: 18px 0; }
 .sig { font-style: italic; margin-top: 1.4em; }
 .ps { border-top: 1px dashed var(--line); padding-top: 14px; margin-top: 20px; }
-.vsl { position: relative; width: 100%; max-width: 360px; margin: 6px auto 18px; aspect-ratio: 9/16; background: #000;
+.vsl { position: relative; width: 100%; max-width: 360px; margin: 6px auto 18px; aspect-ratio: 4/5; background: #000;
   border-radius: 14px; overflow: hidden; }
 .vsl video, .vsl iframe { width: 100%; height: 100%; border: 0; object-fit: cover; }
 .btn { min-height: 56px; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
@@ -438,3 +438,14 @@ details[open] > summary.wk-h::after { content: '▴'; }
 .extras-h { font-weight: 700; margin: 26px 0 4px; }
 .later { margin: 22px 0; }
 .btn.ghost { background: transparent; color: var(--accent); border: 2px solid var(--accent); box-shadow: none; }
+
+/* Ruta /video */
+.vpage .v-h1 { text-align: center; font-size: 1.5rem; line-height: 1.2; margin: 6px 0 12px; }
+.vpage .vsl { margin-bottom: 14px; }
+.vpage .photo { max-height: 46vh; object-fit: cover; object-position: 50% 30%; }
+.canon { border: 0; padding: 0; margin: 0 0 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.canon legend { font-weight: 700; margin: 0 0 8px; padding: 0; }
+.canon label { display: flex; align-items: center; gap: 10px; min-height: 56px; background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 12px; cursor: pointer; }
+.canon label:has(input:checked) { border-color: var(--accent); }
+.canon input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
+.canon small { display: block; color: var(--muted); }

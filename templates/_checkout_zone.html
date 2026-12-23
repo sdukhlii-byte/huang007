@@ -24,14 +24,20 @@
   {% endif %}
   {% if not (front == 'plan90' and plans.completo) %}
   <div class="order-line"><img src="{{ url_for('static', filename='img/' ~ ('book-plan30.webp' if front == 'plan30' else 'book-plan90.webp')) }}" alt="" width="60" height="87">
-    <span><b>{{ products[front].name }}</b><small>Pago único · Acceso inmediato</small></span>
-    <span class="order-price"><b>${{ '%.0f'|format(products[front].price) }}</b><small>USD</small></span></div>
+    <span><b>{{ 'Plan Bíblico de 90 días' if lead.from_video and front == 'plan90' else products[front].name }}</b><small>Pago único · Acceso inmediato</small></span>
+    <span class="order-price"><b id="order-amt">${{ '%.0f'|format(products[front].price) }}</b><small id="order-cur">USD</small></span></div>
   {% endif %}
   {% if not plans[front] %}
   <div class="card" style="border-color:#b33a2c">Falta configurar <code>WHOP_PLAN_{{ front|upper }}</code>. El checkout aparecerá aquí.</div>
   {% endif %}
   {% if cfg.WHOP_CHECKOUT_MODE == 'elements' %}
   <div id="pay-form">
+    {% if lead.from_video %}
+    <fieldset class="canon"><legend>¿Qué Biblia usas?</legend>
+      <label><input type="radio" name="canon" value="evangelico"{% if lead.canon != 'catolico' %} checked{% endif %}><span>Evangélica <small>66 libros</small></span></label>
+      <label><input type="radio" name="canon" value="catolico"{% if lead.canon == 'catolico' %} checked{% endif %}><span>Católica <small>73 libros</small></span></label>
+    </fieldset>
+    {% endif %}
     <label class="co-label" for="co-email">Tu correo</label>
     <input type="email" id="co-email" value="{{ lead.email or '' }}" placeholder="tu@correo.com" autocomplete="email" inputmode="email" aria-describedby="co-email-note">
     <div class="email-typo" id="co-typo" hidden></div>
@@ -48,7 +54,7 @@
       <span>🔒 Pago cifrado</span>
     </div>
     <div id="pay-brand"></div>
-    <p class="small muted pay-note">Nuestro procesador de pagos guarda tu tarjeta de forma segura por si agregas algún extra después. Nada más se cobra sin que tú lo confirmes.</p>
+    <p class="small muted pay-note" id="pay-note">Nuestro procesador de pagos guarda tu tarjeta de forma segura por si agregas algún extra después. Nada más se cobra sin que tú lo confirmes.</p>
   </div>
   {% endif %}
   <div id="whop-checkout"></div>

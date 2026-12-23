@@ -1,0 +1,14 @@
+<script>
+(function () {
+  // Cuánto ven del video, contado solo desde que activan el sonido (el arranque silencioso no cuenta)
+  var v = document.getElementById('vsl-video'), snd = document.getElementById('vsl-sound'); if (!v) return;
+  var on = false, step = window.bcStep || function () {};
+  if (snd) snd.addEventListener('click', function () { on = true; step('video_sound'); });
+  v.addEventListener('timeupdate', function () {
+    if (!on || !v.duration) return;
+    var p = v.currentTime / v.duration;
+    [25, 50, 75].forEach(function (x) { if (p >= x / 100) step('video_' + x); });
+    if (p >= .97) step('video_100');
+  });
+})();
+</script>

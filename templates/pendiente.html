@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Tu pago está en camino · {{ cfg.BRAND }}{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+{% block body %}
+<span class="badge">Pedido recibido</span>
+<h1>Tu plan se abre en cuanto llegue tu pago</h1>
+<div class="card">
+  <p style="margin-top:0"><b>Si elegiste efectivo:</b> paga con la referencia que te mostramos.</p>
+  <p><b>Si elegiste transferencia o billetera:</b> termina el pago en la app de tu banco.</p>
+  <p style="margin-bottom:0">Te enviaremos el acceso{% if lead.email %} a <b>{{ lead.email }}</b>{% endif %}. Una transferencia suele tardar minutos; el efectivo puede tardar más.</p>
+</div>
+<p id="wait" class="muted center">Esta página se actualiza sola cuando se confirme.</p>
+<a class="btn" id="enter" href="{{ url_for('oto', step='1', lead_id=lead.id) }}" style="display:none">Tu pago llegó. Continuar →</a>
+<p class="center"><a href="{{ back }}">Elegir otra forma de pago</a></p>
+<p class="small muted center">¿Necesitas ayuda? Escríbenos a {{ cfg.SUPPORT_EMAIL }}.</p>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var n = 0;
+  function check() {
+    fetch('/api/status/{{ lead.id }}').then(function (r) { return r.json(); }).then(function (s) {
+      if (s.buyer) { document.getElementById('wait').style.display = 'none'; document.getElementById('enter').style.display = ''; return; }
+      if (++n < 120) setTimeout(check, n < 20 ? 3000 : 10000);
+    }).catch(function () { if (++n < 120) setTimeout(check, 10000); });
+  }
+  check();
+})();
+</script>
+{% endblock %}

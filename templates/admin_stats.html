@@ -11,14 +11,14 @@ th{font-weight:600;color:#666;font-size:13px}.bad{color:#b3261e;font-weight:700}
 <h2>Antes y después</h2>
 <div class="wrap"><table class="cmp"><tr><th>Paso</th>{% for v, x in d.versiones.items() %}<th class="{{ 'last' if loop.last }}">{{ x.nombre }}<small>{{ x.nota }}</small></th>{% endfor %}</tr>
 {% for row in d.comparacion %}<tr><td>{{ row.paso }}</td>
-{% for v, c in row.versiones.items() %}<td class="{{ 'last' if loop.last }}">{% if c.n is none %}<span class="muted">no se medía</span>{% else %}<b>{{ c.n }}</b>{% if c.del_anterior_pct is not none %}<small>{{ c.del_anterior_pct }}% del paso anterior</small>{% endif %}{% endif %}</td>{% endfor %}</tr>
+{% for v, c in row.versiones.items() %}<td class="{{ 'last' if loop.last }}">{% if c.n is none %}<span class="muted">no se medía</span>{% else %}<b>{{ c.n }}</b>{% if c.nota %}<small><i>{{ c.nota }}</i></small>{% endif %}{% if c.del_anterior_pct is not none %}<small>{{ c.del_anterior_pct }}% del paso anterior</small>{% endif %}{% if c.del_inicio_pct is not none %}<small>{{ c.del_inicio_pct }}% del inicio</small>{% endif %}{% endif %}</td>{% endfor %}</tr>
 {% endfor %}<tr><td>Ingresos</td>{% for v, n in d.ingresos_por_version.items() %}<td class="{{ 'last' if loop.last }}"><b>${{ n }}</b></td>{% endfor %}</tr></table></div>
-<p class="muted">Cada persona cuenta en la versión en que entró por primera vez.{% if few %} La versión nueva tiene menos de 300 visitas: todavía es pronto para comparar.{% endif %}</p>
+<p class="muted">Cada persona cuenta en la versión en que entró por primera vez. Para comparar rutas mira «% del inicio»: los pasos intermedios son distintos.{% if few %} La versión nueva tiene menos de 300 visitas: todavía es pronto para comparar.{% endif %}</p>
 
 <h2>Detalle</h2>
 <nav>{% for v, x in d.versiones.items() %}<a href="?token={{ request.args.get('token')|urlencode }}&amp;v={{ v }}" class="{{ 'on' if v == d.version }}">{{ x.nombre }}</a>{% endfor %}</nav>
 
-<h2>Abandono del quiz</h2>
+<h2>{{ 'Cuánto ven del video' if d.version == 'video' else 'Abandono del quiz' }}</h2>
 {% if d.quiz_abandono %}
 <table><tr><th>Pantalla</th><th>Visitantes</th><th>% del inicio</th><th></th><th>Se van aquí</th></tr>
 {% for r in d.quiz_abandono %}
@@ -27,7 +27,7 @@ th{font-weight:600;color:#666;font-size:13px}.bad{color:#b3261e;font-weight:700}
 <td class="{{ 'bad' if r.perdidos_pct >= 8 else '' }}">{{ r.perdidos_pct }}%</td></tr>
 {% endfor %}</table>
 <p class="muted">«Se van aquí» = qué parte de los que llegaron a la pantalla anterior no llegó a esta. En rojo: 8% o más.</p>
-{% else %}<p class="muted">Todavía no hay datos del quiz.</p>{% endif %}
+{% else %}<p class="muted">Todavía no hay datos de esta ruta.</p>{% endif %}
 
 <h2>Test A/B: selector de 3 planes vs. un solo precio</h2>
 {% if d.ab_tarifas %}

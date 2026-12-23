@@ -17,6 +17,7 @@ import json
 import logging
 import time
 import uuid
+from decimal import Decimal, InvalidOperation
 
 import requests
 
@@ -110,7 +111,30 @@ def _next_url(obj):
     return (next_action.get("data") or {}).get("url")
 
 
-def create_front_payment(*, confirmation_token, email, plan_ids, return_url, metadata):
+def create_quote(*, plan_ids, country, ip=None):
+    """Cotiza el pedido en la moneda local del país. Devuelve {id, currency, amount (unidades mínimas), total, expires_at} o None."""
+    if not (config.WHOP_API_KEY and config.WHOP_ACCOUNT_ID and plan_ids):
+        return None
+    body = {"account_id": config.WHOP_ACCOUNT_ID, "presentment_country": country,
+            "line_items": [{"variant_id": pid, "quantity": 1} for pid in plan_ids]}
+    if ip:
+        body["ip_address"] = ip
+    try:
+        resp = requests.post(f"{config.WHOP_API_BASE}/payment_quotes", json=body, headers=_headers(), timeout=8)
+        if resp.status_code >= 400:
+            log.warning("Whop quote %s %s: %s", country, resp.status_code, resp.text[:400])
+            return None
+        q = resp.json()
+        total = q["total"]
+        minor = int((Decimal(str(total["amount"])) * (10 ** int(total["decimals"]))).to_integral_value())
+        return {"id": q["id"], "currency": q["currency"].lower(), "amount": minor, "total": float(total["amount"]),
+                "expires_at": q.get("expires_at")}
+    except (requests.RequestException, ValueError, KeyError, TypeError, InvalidOperation) as exc:
+        log.warning("Whop quote %s: %s", country, exc)
+        return None
+
+
+def create_front_payment(*, confirmation_token, email, plan_ids, return_url, metadata, quote_id=None):
     """Cobro del frente con la tarjeta que el comprador acaba de escribir en los payment elements.
     Devuelve {ok, payment_id, client_secret, status} o {ok: False, error}."""
     if not (config.WHOP_API_KEY and config.WHOP_ACCOUNT_ID):
@@ -126,6 +150,8 @@ def create_front_payment(*, confirmation_token, email, plan_ids, return_url, met
     }
     if email:
         body["email"] = email
+    if quote_id:  # cobra exactamente lo cotizado, en moneda local
+        body["quote_id"] = quote_id
     try:
         resp = requests.post(f"{config.WHOP_API_BASE}/payments", json=body, headers=_headers(), timeout=25)
     except requests.RequestException as exc:

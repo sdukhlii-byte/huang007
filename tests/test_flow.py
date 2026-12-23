@@ -144,7 +144,7 @@ class FlowTest(unittest.TestCase):
         """Frente con payment elements: token -> pago en el servidor -> retorno -> tarjeta guardada -> OTO en un clic."""
         lid = self._lead()
         page = self.c.get(f"/resultado/{lid}").get_data(as_text=True)
-        self.assertIn("setupFutureUsage: 'off_session'", page)
+        self.assertIn("opts.setupFutureUsage = 'off_session'", page)
         self.assertIn('id="pay-btn"', page)
         created = mock.Mock(status_code=201)
         created.json.return_value = {"id": "pay_el1", "status": "open", "client_secret": "cs_123"}
@@ -423,6 +423,84 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(before["quiz_abandono"][0]["paso"], "genero")
         self.assertEqual(before["ab_tarifas"]["tiers"]["leads"], 1)
         self.assertIn("Antes y después", html)
+
+    def _video_lead(self, client):
+        import re
+        html = client.get("/video?utm_source=fb&fbclid=abc").get_data(as_text=True)
+        return re.search(r'var LEAD = "([^"]+)"', html).group(1), html
+
+    def test_14_video_route(self):
+        """/video: un lead por visitante, sin quiz; elige su Biblia, paga y no recibe correos que hablan del test."""
+        from datetime import timedelta
+        from models import FunnelEvent, now
+        from services import sequences
+        c = app.test_client()
+        lid, html = self._video_lead(c)
+        self.assertEqual(self._video_lead(c)[0], lid)  # recargar no crea otro
+        self.assertNotEqual(self._video_lead(app.test_client())[0], lid)
+        self.assertIn('name="canon"', html)
+        self.assertNotIn("Resultado", html)
+        s = Session()
+        lead = s.get(Lead, lid)
+        self.assertTrue(lead.from_video and lead.fbc.endswith(".abc") and lead.utm["utm_source"] == "fb")
+        self.assertEqual(s.query(FunnelEvent).filter_by(lead_id=lid, step="video_view").count(), 1)
+        # el lead del quiz no se abre como video
+        quiz = self._lead()
+        self.assertNotEqual(self._video_lead(c)[0], quiz)
+        self.assertNotIn(quiz, app.test_client().get(f"/video?l={quiz}").get_data(as_text=True))
+        c.post(f"/api/canon/{lid}", json={"canon": "catolico"})
+        c.post(f"/api/ev/{lid}", json={"s": "video_50"})
+        c.post(f"/api/email/{lid}", json={"email": "video@example.com"})
+        c.post(f"/api/checkout-started/{lid}", json={"items": ["plan90"]})
+        s.expire_all()
+        lead = s.get(Lead, lid)
+        self.assertEqual(lead.canon, "catolico")
+        self.assertEqual(s.query(FunnelEvent).filter_by(lead_id=lid, step="video_50").count(), 1)
+        self.assertEqual(sequences.due_for(lead, s, now() + timedelta(hours=2)), ["B1"])  # nunca A1
+        self.assertIn(f"/video?l={lid}", sequences.merge("*|PLANURL|*", lead))
+        # pago fallido: vuelve a su página
+        self.assertIn(f"/video?l={lid}", c.get(f"/pago/retorno/{lid}?status=failed").headers["Location"])
+        d = c.get("/admin/stats?token=cron&format=json&v=video").get_json()
+        row = {x["paso"]: x["versiones"]["video"]["n"] for x in d["comparacion"]}
+        self.assertGreaterEqual(row["Abrieron el quiz"], 1)
+        self.assertGreaterEqual(row["Abrieron el pago"], 1)
+        self.assertEqual(d["quiz_abandono"][0]["paso"], "abrió la página")
+        self.assertIn("Ruta video", c.get("/admin/stats?token=cron&v=video").get_data(as_text=True))
+        webhook(c, "pay_vid", lid, ["plan_front"], 17, member="mber_v", pm="payt_v")
+        self.assertIn("/mi-plan/", c.get("/video").headers["Location"])
+
+    def test_15_local_currency_quote(self):
+        lid = self._lead()
+        quote = mock.Mock(status_code=201)
+        quote.json.return_value = {"id": "pq_1", "currency": "mxn", "expires_at": "2030-01-01T00:00:00Z",
+                                   "total": {"amount": "312.45", "currency": "mxn", "decimals": 2, "display_decimals": 2}}
+        with mock.patch("services.whop.requests.post", return_value=quote) as m:
+            q = self.c.post(f"/api/cotizar/{lid}", json={"country": "MX", "items": ["oraciones"]}).get_json()
+            self.assertTrue(m.call_args.args[0].endswith("/payment_quotes"))
+            self.assertEqual(m.call_args.kwargs["json"]["presentment_country"], "MX")
+            self.assertEqual(len(m.call_args.kwargs["json"]["line_items"]), 2)
+            self.assertEqual((q["amount"], q["currency"], q["save_card"]), (31245, "mxn", False))
+            self.assertFalse(self.c.post(f"/api/cotizar/{lid}", json={"country": "US"}).get_json()["ok"])
+            quote.json.return_value["currency"] = "usd"  # Whop no convirtió: se cobra en USD
+            self.assertFalse(self.c.post(f"/api/cotizar/{lid}", json={"country": "MX"}).get_json()["ok"])
+        with mock.patch("services.whop.requests.post", return_value=mock.Mock(status_code=400, text="no")):
+            self.assertFalse(self.c.post(f"/api/cotizar/{lid}", json={"country": "MX"}).get_json()["ok"])
+        paid = mock.Mock(status_code=201)
+        paid.json.return_value = {"id": "pay_mx", "status": "open", "client_secret": "cs"}
+        with mock.patch("services.whop.requests.post", return_value=paid) as m:
+            self.c.post(f"/api/pagar/{lid}", json={"confirmation_token": "c", "items": ["plan90"], "quote_id": "pq_1", "method": "oxxo"})
+            self.assertEqual(m.call_args.kwargs["json"]["quote_id"], "pq_1")
+            self.c.post(f"/api/pagar/{lid}", json={"confirmation_token": "c", "items": ["plan90"], "quote_id": "otro"})
+            self.assertNotIn("quote_id", m.call_args.kwargs["json"])
+        # efectivo: vuelve sin haber pagado -> página de espera, sin extras; cuando paga, sigue
+        waiting = mock.Mock(status_code=200)
+        waiting.json.return_value = {"id": "pay_mx", "status": "open", "metadata": {"lead_id": lid}}
+        with mock.patch("services.whop.requests.get", return_value=waiting):
+            r = self.c.get(f"/pago/retorno/{lid}?payment=pay_mx&status=pending")
+        self.assertIn(f"/pago/pendiente/{lid}", r.headers["Location"])
+        self.assertIn("en cuanto llegue tu pago", self.c.get(f"/pago/pendiente/{lid}").get_data(as_text=True))
+        webhook(self.c, "pay_mx", lid, ["plan_front"], 17, member="mber_mx", pm=None)
+        self.assertIn(f"/oto/1/{lid}", self.c.get(f"/pago/pendiente/{lid}").headers["Location"])
 
     def test_13_local_price_is_optional(self):
         import app as appmod

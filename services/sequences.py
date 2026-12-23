@@ -67,7 +67,7 @@ def load_emails():
 
 def merge(text, lead):
     values = {
-        "PLANURL": f"{config.BASE_URL}/resultado/{lead.id}",
+        "PLANURL": f"{config.BASE_URL}/{'video?l=' if lead.from_video else 'resultado/'}{lead.id}",
         "OFERTA": f"{config.BASE_URL}/oferta/{lead.id}",
         "ACCESO": f"{config.BASE_URL}/mi-plan/{lead.access_token}",
         "NIVEL": lead.level or "",
@@ -173,6 +173,8 @@ def due_for(lead, s, now=None):
             continue
         if seq in "AB" and buyer:
             continue
+        if seq == "A" and lead.from_video:  # la secuencia A habla del test, y esta persona no lo hizo
+            continue
         if seq in "CD" and not buyer:
             continue
         start = starts.get(seq)
@@ -198,7 +200,7 @@ def run(now=None):
     now = now or datetime.now(timezone.utc)
     horizon = now - timedelta(days=200)
     sent = 0
-    for lead in s.query(Lead).filter(Lead.created_at >= horizon).all():
+    for lead in s.query(Lead).filter(Lead.created_at >= horizon, Lead.email.isnot(None)).all():
         for sid in due_for(lead, s, now):
             if sid not in emails:
                 continue

@@ -56,6 +56,11 @@ class Lead(Base):
     def utm(self):
         return json.loads(self.utm_json or "{}")
 
+    @property
+    def from_video(self):
+        """Entró por /video (sin quiz)."""
+        return self.answers.get("ruta") == "video"
+
     def owns(self, key):
         return any(e.product_key == key for e in self.entitlements)
 

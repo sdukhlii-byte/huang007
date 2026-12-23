@@ -6,6 +6,8 @@
   var FRONT = {{ front|tojson }}, SOURCE = {{ ('oferta' if front == 'plan30' else 'resultado')|tojson }};
   var INCLUDES = {{ {'completo': products.completo.includes}|tojson }};
   var PRICES = {plan90: {{ products.plan90.price }}, plan30: {{ products.plan30.price }}, completo: {{ products.completo.price }}, parabolas: {{ products.parabolas.price }}, oraciones: {{ products.oraciones.price }}};
+  var PENDING = {{ url_for('pago_pendiente', lead_id=lead.id)|tojson }};
+  var LOCAL = {{ (cfg.LOCAL_COUNTRIES.keys()|list if cfg.LOCAL_PRICES else [])|tojson }};
   var RETURN = {{ (cfg.BASE_URL ~ url_for('pago_retorno', lead_id=lead.id))|tojson }};
   var handle = null, started = false;
   var zone = document.getElementById('checkout-zone'), sticky = document.getElementById('sticky');
@@ -24,10 +26,19 @@
   var payBtn = document.getElementById('pay-btn'), payErr = document.getElementById('pay-err');
   function cents(keys) { return Math.round(total(keys) * 100); }
   function showTotal(keys) {
-    var t = '$' + total(keys).toFixed(2);
-    document.getElementById('total').textContent = 'Total: ' + t + ' USD, un solo pago';
+    var usd = '$' + total(keys).toFixed(2), t = quote ? money(quote.total, quote.currency) : usd;
+    document.getElementById('total').textContent = 'Total: ' + t + (quote ? '' : ' USD') + ', un solo pago';
     var pt = document.getElementById('pay-total'); if (pt) pt.textContent = t;
-    showLocal(total(keys));
+    var note = document.getElementById('pay-note'); if (note) note.hidden = !!(quote && !quote.save_card);
+    var amt = document.getElementById('order-amt');
+    if (amt && keys.length === 1) {
+      amt.textContent = quote ? money(quote.total, quote.currency).replace(/ \w+$/, '') : '$' + total(keys).toFixed(0);
+      document.getElementById('order-cur').textContent = quote ? quote.currency.toUpperCase() : 'USD';
+    }
+    if (quote) {
+      var pl = document.getElementById('pay-local');
+      if (pl) { pl.textContent = 'Equivale a unos ' + usd + ' USD. Un solo pago.'; pl.hidden = false; }
+    } else showLocal(total(keys));
   }
 
   // Pasos del formulario, una vez cada uno: así se ve en /admin/stats dónde se detiene la gente
@@ -45,7 +56,27 @@
   var TZ = { MXN: /^America\/(Mexico_City|Monterrey|Merida|Cancun|Chihuahua|Hermosillo|Mazatlan|Tijuana|Ojinaga|Matamoros|Ciudad_Juarez|Bahia_Banderas)$/,
     COP: /Bogota$/, PEN: /Lima$/, CLP: /(Santiago|Punta_Arenas|Coyhaique|Easter)$/, GTQ: /Guatemala$/, HNL: /Tegucigalpa$/, NIO: /Managua$/,
     CRC: /Costa_Rica$/, DOP: /Santo_Domingo$/, PYG: /Asuncion$/, UYU: /Montevideo$/, BOB: /La_Paz$/, EUR: /^(Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta)$/ };
-  var fx = null, lastUsd = 0;
+  var fx = null, lastUsd = 0, zone_tz = '';
+  try { zone_tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+  var localCode = Object.keys(TZ).filter(function (k) { return TZ[k].test(zone_tz); })[0];
+  function money(n, cur) {
+    var whole = Math.abs(n - Math.round(n)) < .005;
+    return n.toLocaleString('es-MX', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }) + ' ' + cur.toUpperCase();
+  }
+
+  // Precio real en moneda local (cotización de Whop): con él aparecen OXXO, SPEI, PSE, Yape, Mercado Pago…
+  var country = { MXN: 'MX', COP: 'CO', PEN: 'PE', CLP: 'CL', EUR: 'ES' }[localCode];
+  if (LOCAL.indexOf(country) < 0) country = null;
+  var quote = null, quoting = false, quoteSeq = 0, quoteTimer = null, method = '';
+  var INSTANT = { card: 1, apple_pay: 1, google_pay: 1, link: 1, balance: 1 };
+  function getQuote(keys, done) {
+    var id = ++quoteSeq, over = false;
+    function end(q) { if (over) return; over = true; clearTimeout(t); if (id === quoteSeq) done(q); }
+    var t = setTimeout(function () { end(null); }, 6000);
+    fetch('/api/cotizar/' + LEAD, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ country: country, front: FRONT, items: keys }) })
+      .then(function (r) { return r.json(); }).then(function (q) { end(q && q.ok ? q : null); }).catch(function () { end(null); });
+  }
   function showLocal(usd) {
     lastUsd = usd; var el = document.getElementById('pay-local'); if (!el || !fx) return;
     var v = usd * fx.rate, n = v >= 1000 ? Math.round(v / 100) * 100 : Math.round(v);
@@ -53,11 +84,10 @@
     el.hidden = false;
   }
   function loadLocal() {
-    var z = ''; try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
-    var code = Object.keys(TZ).filter(function (k) { return TZ[k].test(z); })[0];
-    if (!code) return;
+    var code = localCode;
+    if (!code || quote) return;
     fetch('/api/cambio/' + code).then(function (r) { return r.json(); })
-      .then(function (d) { if (d && d.rate) { fx = d; showLocal(lastUsd); } }).catch(function () {});
+      .then(function (d) { if (d && d.rate) { fx = d; if (!quote) showLocal(lastUsd); } }).catch(function () {});
   }
 
   // Correo: se pide aquí, junto a la tarjeta
@@ -95,27 +125,52 @@
       .then(function (r) { if (r.ok) leadPixel(); }).catch(function () {});
   }
   if (mail) mail.addEventListener('change', saveMail);
+  window.bcStep = step;
+  document.querySelectorAll('input[name=canon]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      fetch('/api/canon/' + LEAD, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ canon: r.value }) }).catch(function () {});
+    });
+  });
 
   // ---- Modo "elements": formulario propio; la tarjeta queda guardada para los extras en un clic
   function mountElements() {
     var keys = selected();
     showTotal(keys);
     if (!PLANS[FRONT] || !window.WhopElements || !ACCOUNT) { step('form_failed', 'no script'); fallbackEmbed(); return; }
-    if (payments) { try { payments.update({ amount: cents(keys) }); } catch (e) {} return; }
+    if (!country) { buildElements(null); return; }
+    quoting = true; payBtn.disabled = true;
+    getQuote(keys, function (q) {
+      quoting = false;
+      if (!q) country = null;  // sin cotización se cobra en USD, como siempre
+      buildElements(q);
+      clearTimeout(quoteTimer);
+      var left = q && q.expires_at ? new Date(q.expires_at).getTime() - Date.now() - 60000 : 0;
+      if (left > 0) quoteTimer = setTimeout(function () { if (!paying) mountElements(); }, Math.min(left, 2e9));
+    });
+  }
+  function buildElements(q) {
+    var keys = selected(), before = quote ? quote.currency : 'usd', cur = q ? q.currency : 'usd', amount = q ? q.amount : cents(keys);
+    quote = q; showTotal(keys);
+    if (q) step('local_price', cur);
+    if (payments && before === cur) {
+      try { payments.update({ amount: amount }); } catch (e) {}
+      payBtn.disabled = !ready || paying; return;
+    }
+    if (payments) { payments = null; ready = false; document.getElementById('pay-el').innerHTML = ''; document.getElementById('pay-brand').innerHTML = ''; }
     try {
       whopEl = window.WhopElements({ locale: 'es', environment: ENV });
-      payments = whopEl.payments.create({
-        accountId: ACCOUNT, currency: 'usd', amount: cents(keys),
-        setupFutureUsage: 'off_session', returnUrl: RETURN, locale: 'es'
-      });
+      var opts = { accountId: ACCOUNT, currency: cur, amount: amount, returnUrl: RETURN, locale: 'es' };
+      // guardar la tarjeta esconde los métodos locales: solo se guarda donde no los hay
+      if (!q || q.save_card) opts.setupFutureUsage = 'off_session';
+      payments = whopEl.payments.create(opts);
       payments.create('payment', {
         // solo nombre, país y código postal: sin esto Whop pide la dirección completa
         fields: { billingDetails: 'minimal', address: 'minimal' },
         onReady: function () { step('form_ready'); },
         onChange: function (e) {
-          ready = !!(e && e.complete); payBtn.disabled = !ready || paying;
+          ready = !!(e && e.complete); payBtn.disabled = !ready || paying || quoting;
           var type = e && ((e.paymentMethod && e.paymentMethod.type) || e.type);
-          if (type) step('method_selected', type);
+          if (type) { method = type; step('method_selected', type); }
           if (ready) step('card_complete', type);
         },
         onError: function (e) { step('form_failed', e && (e.code || e.message)); console.warn('Whop payment element', e); }
@@ -133,7 +188,7 @@
     payErr.textContent = msg || 'No pudimos procesar el pago. Revisa los datos de tu tarjeta o prueba con otra.';
   }
   async function pay() {
-    if (paying || !ready) return;
+    if (paying || !ready || quoting) return;
     step('pay_click');
     if (!mailOk()) { payErr.textContent = 'Escribe tu correo para enviarte el acceso.'; mail.focus(); return; }
     var keys = selected(), email = mail.value.trim();
@@ -141,8 +196,13 @@
     try {
       var tok = await payments.createConfirmationToken({ billingDetails: { email: email } });
       var r = await fetch('/api/pagar/' + LEAD, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ confirmation_token: tok.confirmationToken, items: keys, front: FRONT, source: SOURCE, email: email, email_event_id: mailEv }) });
+        body: JSON.stringify({ confirmation_token: tok.confirmationToken, items: keys, front: FRONT, source: SOURCE, email: email, email_event_id: mailEv,
+          quote_id: quote ? quote.id : null, method: method }) });
       var res = await r.json();
+      if (!res.ok && quote) {  // Whop no aceptó la cotización: se vuelve a dólares para no perder la venta
+        payFail('No pudimos cobrar en tu moneda. Inténtalo otra vez: el cobro será en dólares.', 'quote ' + res.error);
+        country = null; buildElements(null); return;
+      }
       if (!res.ok) { payFail(null, res.error); return; }
       leadPixel();
       var done = RETURN + '?payment=' + encodeURIComponent(res.payment_id);
@@ -151,6 +211,10 @@
         { clientSecret: res.client_secret, returnUrl: RETURN });
       if (out && out.redirected) return;  // 3DS a página completa: Whop vuelve a RETURN
       var st = out && out.status;
+      var slow = method && !INSTANT[method];
+      if (slow && st !== 'succeeded' && st !== 'canceled' && st !== 'failed' && st !== 'requires_payment_method') {
+        location.href = PENDING; return;  // efectivo o transferencia: el webhook abre el plan cuando llega el dinero
+      }
       if (st === 'succeeded' || st === 'processing' || st === 'requires_capture') {
         px('Purchase', { value: res.value, currency: 'USD', content_ids: res.items }, res.payment_id);
         location.href = done + '&status=succeeded';
