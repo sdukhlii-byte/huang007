@@ -1165,56 +1165,125 @@ def admin_test_email():
                    via="Brevo API" if config.BREVO_API_KEY else f"SMTP {config.SMTP_HOST}")
 
 
+def _aware(dt):
+    return dt.replace(tzinfo=timezone.utc) if dt and dt.tzinfo is None else dt
+
+
+# Pasos que se comparan entre versiones: (clave, texto, evento o None si se calcula aparte)
+COMPARE = [("start", "Abrieron el quiz", None), ("screen2", "Pasaron la primera pantalla", None),
+           ("finished", "Terminaron el quiz y vieron la oferta", "offer_view"),
+           ("checkout", "Abrieron el pago", "checkout_started"), ("card", "Completaron los datos de pago", "pay_card_complete"),
+           ("click", "Tocaron «Pagar»", "pay_click"), ("attempt", "El pago llegó a Whop", "pay_attempt"),
+           ("paid", "Pagaron", "paid_front")]
+NEW_IN_V2 = {"card", "click"}  # antes no se medían
+
+
+def pct(n, base):
+    return round(100 * n / base, 1) if base else None
+
+
+def version_stats(s):
+    """Reparte a cada persona en la versión del embudo en que entró por primera vez y calcula los pasos de cada una."""
+    rows = s.query(FunnelEvent.lead_id, FunnelEvent.step, FunnelEvent.created_at, FunnelEvent.data_json).all()
+    leads = {x.id: x for x in s.query(Lead).all()}
+    skip = {i for i, x in leads.items()
+            if (x.email or "").lower() in config.STATS_EXCLUDE_EMAILS or x.utm.get("utm_source") == "test_claude"}
+    first, tracking = {}, None
+    for lid, step, at, _ in rows:
+        at = _aware(at)
+        if lid not in first or at < first[lid]:
+            first[lid] = at
+        if re.match(r"q(2_)?\d\d:", step) and (tracking is None or at < tracking):
+            tracking = at
+    for i, x in leads.items():
+        first[i] = min(first.get(i, _aware(x.created_at)), _aware(x.created_at))
+    cuts = [(v, datetime.fromisoformat(frm) if frm else tracking) for v, _, frm, _ in config.FUNNEL_VERSIONS]
+
+    def version_of(lid):
+        found = None  # None: personas anteriores a que el quiz se midiera
+        for v, frm in cuts:
+            if frm and first[lid] >= frm:
+                found = v
+        return found
+
+    out = {v: {"steps": {}, "ab": {}, "ingresos_usd": 0.0} for v, _ in cuts}
+    offer_ab = {}
+    for lid, step, _, data in rows:
+        if lid in skip:
+            continue
+        # una pestaña abierta con el quiz anterior sigue contando como quiz anterior
+        v = version_of(lid)
+        if v is None:
+            continue
+        out[v]["steps"].setdefault(step, set()).add(lid)
+        if step == "offer_view":
+            offer_ab.setdefault(lid, json.loads(data or "{}").get("ab") or "single")
+    for lid, variant in offer_ab.items():
+        lead, v = leads.get(lid), version_of(lid)
+        if not lead:
+            continue
+        a = out[v]["ab"].setdefault(variant, {"leads": 0, "compradores": 0, "ingresos_usd": 0.0})
+        paid = [o for o in lead.orders if o.status == "paid"]
+        a["leads"] += 1
+        a["compradores"] += 1 if any(o.kind == "front" for o in paid) else 0
+        a["ingresos_usd"] += sum(o.amount for o in paid)
+    for i, lead in leads.items():
+        if i not in skip and version_of(i):
+            out[version_of(i)]["ingresos_usd"] += sum(o.amount for o in lead.orders if o.status == "paid")
+
+    for v, d in out.items():
+        prefix = r"q\d\d:" if v == "1" else r"q2_\d\d:"
+        quiz = sorted((k, len(ids)) for k, ids in d["steps"].items() if re.match(prefix, k))
+        d["quiz"], prev, start = [], None, (quiz[0][1] if quiz else 0)
+        finished = len(d["steps"].get("offer_view", ()))
+        for k, n in quiz + ([("x:terminó y vio la oferta", finished)] if quiz else []):
+            d["quiz"].append({"paso": k.split(":", 1)[1], "visitantes": n, "de_inicio_pct": pct(n, start) or 0,
+                              "perdidos_pct": pct(prev - n, prev) or 0 if prev else 0})
+            prev = n
+        d["counts"] = {}
+        for key, _, ev in COMPARE:
+            if key == "start":
+                n = start
+            elif key == "screen2":
+                n = quiz[1][1] if len(quiz) > 1 else 0
+            else:
+                n = len(d["steps"].get(ev, ()))
+            d["counts"][key] = None if v == "1" and key in NEW_IN_V2 else n
+        for a in d["ab"].values():
+            a["conversion_pct"] = round(100 * a["compradores"] / a["leads"], 2)
+            a["usd_por_lead"] = round(a["ingresos_usd"] / a["leads"], 2)
+            a["ingresos_usd"] = round(a["ingresos_usd"], 2)
+        d["ingresos_usd"] = round(d["ingresos_usd"], 2)
+    return out
+
+
 @app.get("/admin/stats")
 def admin_stats():
-    """Embudo por paso, abandono del quiz y test A/B de tarifas (protegido con CRON_TOKEN)."""
+    """Comparación entre versiones del embudo y detalle de una de ellas (protegido con CRON_TOKEN).
+    ?v=1|2 elige la versión del detalle; por defecto, la última."""
     if request.args.get("token") != config.CRON_TOKEN:
         abort(403)
-    s = Session()
-    rows = s.query(FunnelEvent.step, FunnelEvent.lead_id).all()
-    steps = {}
-    for step, lid in rows:
-        steps.setdefault(step, set()).add(lid)
-    revenue = sum(o.amount for o in s.query(Order).filter(Order.status == "paid").all())
-
-    old = request.args.get("quiz") == "1"  # ?quiz=1: el quiz anterior (con correo al final)
-    pat = re.compile(r"^q\d\d:" if old else r"^q2_\d\d:")
-    quiz = sorted((k, len(v)) for k, v in steps.items() if pat.match(k))
-    first_q = s.query(FunnelEvent.created_at).filter(FunnelEvent.step.like("q%:%" if old else "q2~_%", escape="~")).order_by(FunnelEvent.created_at).first()
-    leads_n = s.query(Lead).filter(Lead.created_at >= first_q[0]).count() if first_q else 0  # only leads since tracking began
-    start = quiz[0][1] if quiz else 0
-    quiz_rows, prev = [], None
-    for k, n in quiz:
-        quiz_rows.append({"paso": k.split(":", 1)[1], "visitantes": n,
-                          "de_inicio_pct": round(100 * n / start, 1) if start else 0,
-                          "perdidos_pct": round(100 * (prev - n) / prev, 1) if prev else 0})
-        prev = n
-    if quiz_rows and leads_n:
-        quiz_rows.append({"paso": "lead (email enviado)" if old else "terminó el quiz (ve la oferta)", "visitantes": leads_n,
-                          "de_inicio_pct": round(100 * leads_n / start, 1) if start else 0,
-                          "perdidos_pct": round(100 * (prev - leads_n) / prev, 1) if prev else 0})
-
-    ab = {}
-    for lead in s.query(Lead).all():
-        if "offer_view" not in steps or lead.id not in steps["offer_view"]:
-            continue
-        v = ab_tiers(lead)
-        a = ab.setdefault(v, {"leads": 0, "compradores": 0, "ingresos_usd": 0.0})
-        a["leads"] += 1
-        paid = [o for o in lead.orders if o.status == "paid"]
-        if any(o.kind == "front" for o in paid):
-            a["compradores"] += 1
-        a["ingresos_usd"] += sum(o.amount for o in paid)
-    for a in ab.values():
-        a["conversion_pct"] = round(100 * a["compradores"] / a["leads"], 2) if a["leads"] else 0
-        a["usd_por_lead"] = round(a["ingresos_usd"] / a["leads"], 2) if a["leads"] else 0
-        a["ingresos_usd"] = round(a["ingresos_usd"], 2)
-
-    data = {"leads_por_paso": {k: len(v) for k, v in sorted(steps.items()) if not re.match(r"q\d", k)},
-            "ingresos_usd": round(revenue, 2), "quiz_abandono": quiz_rows, "ab_tarifas": ab}
+    stats = version_stats(Session())
+    names = {v: {"nombre": n, "nota": note} for v, n, _, note in config.FUNNEL_VERSIONS}
+    v = request.args.get("v") or request.args.get("quiz")
+    v = v if v in stats else config.FUNNEL_VERSIONS[-1][0]
+    compare = []
+    for i, (key, label, _) in enumerate(COMPARE):
+        cells = {}
+        for ver, d in stats.items():
+            n = d["counts"][key]
+            before = next((d["counts"][k] for k, _, _ in reversed(COMPARE[:i]) if d["counts"][k] is not None), None)
+            cells[ver] = {"n": n, "del_anterior_pct": pct(n, before) if n is not None and before else None,
+                          "del_inicio_pct": pct(n, d["counts"]["start"]) if n is not None else None}
+        compare.append({"paso": label, "versiones": cells})
+    cur = stats[v]
+    data = {"version": v, "versiones": names, "comparacion": compare,
+            "leads_por_paso": {k: len(ids) for k, ids in sorted(cur["steps"].items()) if not re.match(r"q\d", k)},
+            "ingresos_usd": cur["ingresos_usd"], "ingresos_por_version": {k: d["ingresos_usd"] for k, d in stats.items()},
+            "quiz_abandono": cur["quiz"], "ab_tarifas": cur["ab"]}
     if request.args.get("format") == "json":
         return jsonify(data)
-    return render_template("admin_stats.html", d=data)
+    return render_template("admin_stats.html", d=data, few=stats[config.FUNNEL_VERSIONS[-1][0]]["counts"]["start"] < 300)
 
 
 if __name__ == "__main__":

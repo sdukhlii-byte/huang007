@@ -58,6 +58,16 @@ SMTP_PASSWORD = env("SMTP_PASSWORD")
 MAIL_FROM = env("MAIL_FROM", f"{BRAND} <hola@example.com>")
 CRON_TOKEN = env("CRON_TOKEN", "change-me")
 
+# --- Versiones del embudo, para comparar «antes» y «después» en /admin/stats ---
+# Cada cambio grande: añade una línea al final con la hora (UTC) del despliegue. Cada persona cuenta en la
+# versión en que entró por primera vez, aunque vuelva después (por ejemplo, desde un correo).
+FUNNEL_VERSIONS = [
+    ("1", "Antes", None, "Género primero, correo al final del quiz, tarjeta con dirección completa"),
+    ("2", "Desde el 23 dic", "2026-12-23T19:41:00+00:00", "Pregunta primero, resultado gratis, correo y tarjeta juntos, sin dirección"),
+]
+# Correos de prueba que no cuentan en las estadísticas (separados por comas)
+STATS_EXCLUDE_EMAILS = {e.strip().lower() for e in env("STATS_EXCLUDE_EMAILS").split(",") if e.strip()}
+
 # Precios en USD. El precio real lo define el plan en Whop; estos se muestran en las páginas
 # y se usan para el valor de los eventos de Meta. Mantener sincronizados.
 PRODUCTS = {

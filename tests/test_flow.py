@@ -378,16 +378,51 @@ class FlowTest(unittest.TestCase):
             webhook(self.c, "pay_two", lid2, ["plan_front"], 17, member="mber_t2", pm="payt_t2")
             self.assertEqual(ms.call_args.args[0], "test@example.com")
 
-    def test_12_stats_do_not_mix_quiz_versions(self):
-        for i, st in enumerate(("genero", "bienvenida")):
-            self.c.post("/api/q", json={"v": "visitor-old-1", "s": st, "i": i})
-        for i, st in enumerate(("q_david", "respuesta1", "genero")):
-            self.c.post("/api/q", json={"v": "visitor-new-1", "s": st, "i": i, "q": 2})
-        new = self.c.get("/admin/stats?token=cron&format=json").get_json()
-        self.assertEqual([x["paso"] for x in new["quiz_abandono"]][:3], ["q_david", "respuesta1", "genero"])
-        old = self.c.get("/admin/stats?token=cron&format=json&quiz=1").get_json()
-        self.assertEqual([x["paso"] for x in old["quiz_abandono"]][:2], ["genero", "bienvenida"])
-        self.assertEqual(self.c.get("/admin/stats?token=cron").status_code, 200)
+    def test_12_stats_before_and_after(self):
+        """Cada persona cuenta en la versión en que entró, aunque vuelva después; las pruebas no cuentan."""
+        import config
+        from datetime import timedelta
+        from models import FunnelEvent, now
+        s = Session()
+        s.query(FunnelEvent).update({"created_at": now() - timedelta(days=900)})
+        s.query(Lead).update({"created_at": now() - timedelta(days=900)})
+        s.commit()  # lo de otras pruebas queda antes de que se midiera el quiz
+        cut = now() - timedelta(days=1)
+        def ev(lid, step, at, data="{}"):
+            s.add(FunnelEvent(lead_id=lid, step=step, created_at=at, data_json=data))
+        old, new = cut - timedelta(hours=5), cut + timedelta(hours=5)
+        s.query(FunnelEvent).filter(FunnelEvent.step.like("q%:%")).delete(synchronize_session=False)
+        for i in range(10):
+            ev(f"vold{i:05d}", "q00:genero", old)
+        ev("vold00001", "q01:bienvenida", old)
+        for i in range(4):
+            ev(f"vnew{i:05d}", "q2_00:q_david", new)
+            if i < 3:
+                ev(f"vnew{i:05d}", "q2_01:respuesta1", new)
+        a = Lead(email="old@example.com", created_at=old); b = Lead(created_at=new)
+        t1 = Lead(email="yo@example.com", created_at=new); t2 = Lead(created_at=new, utm_json='{"utm_source": "test_claude"}')
+        s.add_all([a, b, t1, t2]); s.flush()
+        for x, at in ((a, old), (b, new), (t1, new), (t2, new)):
+            ev(x.id, "offer_view", at, '{"ab": "tiers"}')
+        ev(a.id, "checkout_started", new)  # volvió desde un correo: sigue contando en «antes»
+        ev(b.id, "pay_click", new)
+        s.commit()
+        versions = [("1", "Antes", None, ""), ("2", "Después", cut.isoformat(), "")]
+        with mock.patch.object(config, "FUNNEL_VERSIONS", versions), mock.patch.object(config, "STATS_EXCLUDE_EMAILS", {"yo@example.com"}):
+            d = self.c.get("/admin/stats?token=cron&format=json").get_json()
+            before = self.c.get("/admin/stats?token=cron&format=json&v=1").get_json()
+            html = self.c.get("/admin/stats?token=cron").get_data(as_text=True)
+        got = {r["paso"]: (r["versiones"]["1"]["n"], r["versiones"]["2"]["n"]) for r in d["comparacion"]}
+        self.assertEqual(got["Abrieron el quiz"], (10, 4))
+        self.assertEqual(got["Pasaron la primera pantalla"], (1, 3))
+        self.assertEqual(got["Terminaron el quiz y vieron la oferta"], (1, 1))
+        self.assertEqual(got["Abrieron el pago"], (1, 0))
+        self.assertEqual(got["Tocaron «Pagar»"], (None, 1))
+        self.assertEqual(d["version"], "2")
+        self.assertEqual(d["quiz_abandono"][0]["paso"], "q_david")
+        self.assertEqual(before["quiz_abandono"][0]["paso"], "genero")
+        self.assertEqual(before["ab_tarifas"]["tiers"]["leads"], 1)
+        self.assertIn("Antes y después", html)
 
     def test_13_local_price_is_optional(self):
         import app as appmod
@@ -419,8 +454,8 @@ class FlowTest(unittest.TestCase):
     def test_04_cron_and_stats(self):
         self.assertEqual(self.c.get("/cron/daily?token=no").status_code, 403)
         self.assertEqual(self.c.get("/cron/daily?token=cron").status_code, 200)
-        stats = self.c.get("/admin/stats?token=cron&format=json").get_json()
-        self.assertIn("lead", stats["leads_por_paso"])
+        self.assertEqual(self.c.get("/admin/stats?token=no").status_code, 403)
+        self.assertIn("comparacion", self.c.get("/admin/stats?token=cron&format=json").get_json())
 
     def test_05_all_pdfs_build(self):
         from services import pdf

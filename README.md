@@ -152,7 +152,7 @@ OPENAI_API_KEY=... python scripts/generate_audio.py catolico
 
 - `https://ТВОЙ_ДОМЕН/admin/stats?token=CRON_TOKEN` — página con abandono del quiz por pantalla, test A/B de tarifas y embudo. JSON: `&format=json`.
 - Página `/resultado`: por defecto todos ven solo el plan de $17. Variable `AB_TIERS`: `single` (por defecto), `tiers` (selector de 3 planes) o `split` (mitad y mitad).
-- Quiz anterior (con correo al final): `/admin/stats?token=CRON_TOKEN&quiz=1`.
+- «Antes y después»: `/admin/stats` compara las versiones del embudo en columnas. Las versiones están en `FUNNEL_VERSIONS` (`config.py`): con cada cambio grande, añade una línea con la hora UTC del despliegue. `&v=1` abre el detalle de la versión anterior. `STATS_EXCLUDE_EMAILS` (variable, separada por comas) quita tus compras de prueba.
 - Pasos del pago: `checkout_started` (abrió el formulario) → `pay_form_ready` (cargó) → `pay_method_selected` (puede marcarse solo: Whop elige el primer método) → `pay_card_complete` (datos completos) → `pay_click` → `pay_attempt` (llegó a Whop) → `paid_front`. `pay_form_failed` y `pay_error` guardan el motivo en los logs.
 - `VIDEO_CTA_AT`: segundo del VSL en que aparecen los botones. `0` (por defecto) = siempre visibles.
 
