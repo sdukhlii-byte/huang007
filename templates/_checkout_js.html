@@ -109,6 +109,8 @@
         setupFutureUsage: 'off_session', returnUrl: RETURN, locale: 'es'
       });
       payments.create('payment', {
+        // solo nombre, país y código postal: sin esto Whop pide la dirección completa
+        fields: { billingDetails: 'minimal', address: 'minimal' },
         onReady: function () { step('form_ready'); },
         onChange: function (e) {
           ready = !!(e && e.complete); payBtn.disabled = !ready || paying;

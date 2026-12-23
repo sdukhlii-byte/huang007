@@ -341,6 +341,7 @@ class FlowTest(unittest.TestCase):
         page = self.c.get(f"/resultado/{lid}").get_data(as_text=True)
         self.assertIn('id="co-email"', page)
         self.assertIn('id="later-email"', page)
+        self.assertIn("address: 'minimal'", page)
         self.assertLess(page.index('id="co-email"'), page.index('id="pay-el"'))
         self.assertLess(page.index('id="pay-btn"'), page.index('data-key="parabolas"'))
         self.assertNotIn("cta-locked", page.replace("classList.contains('cta-locked')", ""))
